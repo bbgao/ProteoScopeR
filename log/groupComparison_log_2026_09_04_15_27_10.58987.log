@@ -1,0 +1,7 @@
+INFO  [2026-09-04 15:27:10] MSstats - groupComparison function
+INFO  [2026-09-04 15:27:10] labeled = FALSE
+INFO  [2026-09-04 15:27:10] scopeOfBioReplication = expanded
+INFO  [2026-09-04 15:27:11] Case control design of experiment - okay
+INFO  [2026-09-04 15:27:11] == Start to test and get inference in whole plot
+INFO  [2026-09-04 15:28:18] == Comparisons for all proteins are done.
+INFO  [2026-09-04 15:28:18] The output for groupComparison is ready.

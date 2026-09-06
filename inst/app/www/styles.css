@@ -1,0 +1,69 @@
+:root {
+  --ps-navy: #195c7a;
+  --ps-teal: #2b7a78;
+  --ps-ink: #23313a;
+  --ps-muted: #67727a;
+  --ps-surface: #f5f8fa;
+}
+
+body {
+  color: var(--ps-ink);
+  background: var(--ps-surface);
+}
+
+.brand-title {
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.brand-title small {
+  margin-left: 0.45rem;
+  font-size: 0.72em;
+  font-weight: 400;
+  opacity: 0.82;
+}
+
+.bslib-sidebar-layout > .sidebar {
+  background: #ffffff;
+  border-right: 1px solid #dbe4e9;
+}
+
+.card {
+  border-color: #dbe4e9;
+  box-shadow: 0 1px 3px rgb(24 46 58 / 8%);
+}
+
+.card-header {
+  color: var(--ps-navy);
+  font-weight: 650;
+}
+
+.nav-tabs .nav-link.active {
+  color: var(--ps-navy);
+  font-weight: 650;
+}
+
+.btn-primary {
+  background-color: var(--ps-navy);
+  border-color: var(--ps-navy);
+}
+
+.btn-success {
+  background-color: var(--ps-teal);
+  border-color: var(--ps-teal);
+}
+
+.dataTables_wrapper {
+  padding-top: 0.5rem;
+}
+
+.help-block,
+.form-text {
+  color: var(--ps-muted);
+}
+
+@media (max-width: 768px) {
+  .brand-title small {
+    display: none;
+  }
+}

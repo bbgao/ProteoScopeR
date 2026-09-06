@@ -1,0 +1,67 @@
+Package: ProteoScopeR
+Type: Package
+Title: Transparent and Reproducible Quantitative Proteomics Analysis
+Version: 0.2.3
+Date: 2026-09-05
+Authors@R: person(
+    given = "Benbo",
+    family = "Gao",
+    email = "gaobenbo@gmail.com",
+    role = c("aut", "cre")
+  )
+Description: Provides a modular Shiny application and programmatic tools for
+    importing, validating, quality-controlling, normalizing, diagnosing
+    missingness, designing experiments, and performing differential-abundance
+    analysis on quantitative proteomics data. Multiple statistical engines are
+    normalized to a common result schema, missingness-aware engines can receive
+    non-imputed matrices, and multi-engine execution can run in parallel.
+    Reproducibility features include checksums, provenance events, configuration
+    validation, analysis bundles, and scientist-controlled AI review workflows.
+License: file LICENSE
+Copyright: Copyright (c) 2026 Benbo Gao. All rights reserved.
+Encoding: UTF-8
+Language: en-US
+Depends:
+    R (>= 4.2.0)
+Imports:
+    bslib,
+    DT,
+    ggplot2,
+    graphics,
+    jsonlite,
+    parallel,
+    shiny,
+    shinyjqui,
+    stats,
+    tools,
+    utils,
+    yaml
+Suggests:
+    future.apply,
+    Biobase,
+    emmeans,
+    impute,
+    imputeLCMD,
+    knitr,
+    limma,
+    lmerTest,
+    missForest,
+    MSstats,
+    msqrob2,
+    pkgload,
+    preprocessCore,
+    proDA,
+    QFeatures,
+    readxl,
+    rmarkdown,
+    SomaDataIO,
+    SummarizedExperiment,
+    testthat (>= 3.0.0),
+    uwot,
+    vsn,
+    zip
+VignetteBuilder: knitr
+Config/testthat/edition: 3
+Roxygen: list(markdown = TRUE)
+RoxygenNote: 7.3.2
+NeedsCompilation: no

@@ -1,0 +1,15 @@
+cff-version: 1.2.0
+message: "If you use ProteoScopeR, please cite the software and the statistical packages used in your analysis."
+title: "ProteoScopeR: Transparent and Reproducible Quantitative Proteomics Analysis"
+type: software
+version: 0.2.3
+date-released: 2026-09-05
+authors:
+  - family-names: Gao
+    given-names: Benbo
+    email: gaobenbo@gmail.com
+    affiliation: "Biomedical Research Center of Sir Run Run Shaw Hospital, Zhejiang University School of Medicine"
+abstract: >-
+  A modular R and Shiny workflow for quantitative proteomics import, quality
+  control, normalization, missing-data analysis, experimental design,
+  differential abundance, multi-engine comparison, and reproducible export.

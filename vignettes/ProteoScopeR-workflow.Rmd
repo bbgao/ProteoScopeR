@@ -1,0 +1,141 @@
+---
+title: "ProteoScopeR End-to-End Workflow"
+author: "Benbo Gao"
+date: "2026-09-05"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{ProteoScopeR End-to-End Workflow}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+```
+
+# Overview
+
+ProteoScopeR separates deterministic calculations from scientific decisions.
+The application follows eight modules:
+
+1. Import and clean.
+2. Experimental design.
+3. QC and filtering.
+4. Normalization.
+5. Missing data.
+6. Differential abundance.
+7. AI-assisted review.
+8. Reproducible export.
+
+Every module contains a Help tab with operational and interpretation guidance.
+
+# Demonstration data
+
+The realistic demonstration dataset contains two independent biological groups.
+Every sample has a unique subject identifier; it is not a paired or repeated
+design.
+
+```{r demo}
+library(ProteoScopeR)
+
+data <- simulate_proteomics_data(
+  n_proteins = 300L,
+  replicates = 4L,
+  seed = 1701L
+)
+
+data
+head(data$sample_data)
+```
+
+# Design and contrasts
+
+Build the design only after verifying sample metadata and the experimental
+unit. The Shiny module provides rank, degrees-of-freedom, confounding, and
+estimability diagnostics.
+
+```{r design, eval=FALSE}
+design <- build_design(
+  sample_data = data$sample_data,
+  design_type = "independent",
+  group_var = "group"
+)
+
+contrasts <- build_contrast_matrix("Treatment-Control", design)
+diagnostics <- diagnose_design(
+  design,
+  assay = data$assay,
+  contrasts = contrasts
+)
+
+diagnostics
+contrasts
+```
+
+# QC, normalization, and missingness
+
+QC outlier scores are review flags; samples are never removed automatically.
+Normalization and missing-data strategies should be selected from several
+diagnostics and sensitivity analyses.
+
+```{r preprocessing, eval=FALSE}
+sample_qc <- compute_sample_qc(
+  data$assay,
+  data$sample_data,
+  feature_data = data$feature_data,
+  group_var = "group"
+)
+
+normalization <- compare_normalizations(
+  data$assay,
+  data$sample_data,
+  methods = c("none", "median", "quantile"),
+  group_var = "group"
+)
+
+missingness <- diagnose_missingness(
+  data$assay,
+  data$sample_data,
+  group_var = "group"
+)
+```
+
+# Differential abundance
+
+Multiple engines can run concurrently. On Windows ProteoScopeR uses PSOCK
+workers; on Unix-like systems it can use forked workers. One engine or one
+worker runs sequentially. Missingness-aware engines can receive a normalized
+non-imputed matrix through `engine_matrices`.
+
+```{r differential, eval=FALSE}
+result <- run_differential(
+  matrix = data$assay,
+  design = design,
+  contrasts = contrasts,
+  engines = c("limma", "linear_model"),
+  workers = 2L,
+  engine_matrices = list(proDA = data$assay)
+)
+
+result$results
+result$engine_comparison
+result$parallel
+```
+
+The statistical-engine comparison counts unique proteins separately for each
+engine and contrast at raw and adjusted p-value cutoffs of 0.05 and 0.01. Raw
+p-value counts are descriptive and do not control the false-discovery rate.
+
+# Reproducible export
+
+Use the export module or `export_analysis_bundle()` to preserve data,
+parameters, design objects, statistical results, checksums, provenance,
+package versions, and reproduction scripts.
+
+The MSstats differential engine remains supported. The older MSstatsConvert
+import API was intentionally removed in version 0.2.1 and is not included in
+version 0.2.3.
+
+# Approved final analysis
+
+In the AI workflow module, lock the reviewed choices and click **Run approved analysis** before exporting Pass 2. This recalculates the approved workflow from the imported assay. Final exports verify an execution receipt; screening results cannot stand in for an approved run. Reproducible downloads then use the same completed analysis. Logs are saved under `log/`, with filenames beginning `dataProcess_log_` or `groupComparison_log_`.

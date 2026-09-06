@@ -1,0 +1,34 @@
+INFO  [2026-09-04 15:25:14] MSstats - dataProcess function
+INFO  [2026-09-04 15:25:14] Summary method: linear
+INFO  [2026-09-04 15:25:14] censoredInt: NA
+INFO  [2026-09-04 15:25:15] ** Features with one or two measurements across runs are removed.
+INFO  [2026-09-04 15:25:16] ** Fractionation handled.
+INFO  [2026-09-04 15:25:17] ** Updated quantification data to make balanced design. Missing values are marked by NA
+INFO  [2026-09-04 15:25:17] 
+
+INFO  [2026-09-04 15:25:18] Logarithm transformation with base 2 is done
+INFO  [2026-09-04 15:25:18] Factorize in columns(GROUP, SUBJECT, GROUP_ORIGINAL, SUBJECT_ORIGINAL, FEATURE, RUN)
+INFO  [2026-09-04 15:25:19] ** Use all features that the dataset originally has.
+INFO  [2026-09-04 15:25:19] 
+ # proteins: 3667
+ # peptides per protein: 1-1
+ # features per peptide: 1-1
+INFO  [2026-09-04 15:25:19] Some proteins have only one feature: 
+ A0A024RAJ6,
+ A0A075B6H9,
+ A0A075B6I0,
+ A0A075B6I1,
+ A0A075B6I9 ...
+INFO  [2026-09-04 15:25:19] 
+                    Ctrl PM nAMD pmCNV
+             # runs   20  8   21    20
+    # bioreplicates    1  1    1     1
+ # tech. replicates   20  8   21    20
+INFO  [2026-09-04 15:25:19] Some features are completely missing in at least one condition:  
+ A0A5C2GFQ6_1_NA_NA,
+ A0A5C2GNU8_1_NA_NA,
+ P11597_1_NA_NA,
+ Q15286_1_NA_NA,
+ NA ...
+INFO  [2026-09-04 15:25:19] == Start the summarization per subplot...
+INFO  [2026-09-04 15:27:09] == Summarization is done.
