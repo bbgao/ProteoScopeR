@@ -2,7 +2,7 @@
 # File: design.R
 # Project: ProteoScopeR
 # Version: 0.2.3
-# Date: 2026-09-05
+# Date: 2026-09-07
 # Author: Benbo Gao <gaobenbo@gmail.com>
 # Organization: Biomedical Research Center of Sir Run Run Shaw Hospital,
 #   Zhejiang University School of Medicine, Hangzhou 310016
@@ -399,6 +399,63 @@ ps_estimable <- function(contrast, design, tolerance = 1e-7) {
   }, error = function(e) FALSE)
 }
 
+# Condition diagnostics use a separate matrix so the fitted model, coefficient
+# names, reference rows, and contrasts keep their original parameterization.
+ps_design_condition_metrics <- function(matrix) {
+  exact_condition <- function(x) {
+    base::tryCatch({
+      if (base::ncol(x) == 0L || base::nrow(x) < base::ncol(x) ||
+          base::any(!base::is.finite(x))) return(Inf)
+      value <- base::kappa(x, exact = TRUE)
+      if (base::is.finite(value)) value else Inf
+    }, error = function(e) Inf)
+  }
+
+  raw <- exact_condition(matrix)
+  diagnostic <- matrix
+  changed <- base::character()
+  if (base::nrow(matrix) < 2L || base::ncol(matrix) == 0L ||
+      base::any(!base::is.finite(matrix))) {
+    return(base::list(raw = raw, scaled = Inf, scaled_columns = changed))
+  }
+
+  # Normalize nonzero constant columns; keep zero columns for rank detection.
+  for (j in base::seq_len(base::ncol(diagnostic))) {
+    x <- diagnostic[, j]
+    if (base::all(x == x[1L]) && x[1L] != 0 && x[1L] != 1) {
+      diagnostic[, j] <- x / x[1L]
+      changed <- base::c(changed, base::colnames(diagnostic)[j])
+    }
+  }
+  indicators <- base::vapply(base::seq_len(base::ncol(diagnostic)), function(j) {
+    base::all(diagnostic[, j] %in% base::c(0, 1))
+  }, base::logical(1))
+
+  # Center only when the untouched indicator columns already span a constant
+  # (an intercept or a complete set of group indicators). This preserves the
+  # column space, including for custom formulas that omit the intercept.
+  can_center <- base::any(indicators) && base::tryCatch({
+    residual <- base::qr.resid(
+      base::qr(diagnostic[, indicators, drop = FALSE]),
+      base::rep(1, base::nrow(diagnostic))
+    )
+    base::max(base::abs(residual)) < 1e-10
+  }, error = function(e) FALSE)
+
+  for (j in base::which(!indicators)) {
+    x <- diagnostic[, j]
+    spread <- stats::sd(x)
+    if (base::is.finite(spread) && spread > 0) {
+      center <- if (can_center) base::mean(x) else 0
+      diagnostic[, j] <- (x - center) / spread
+      changed <- base::c(changed, base::colnames(diagnostic)[j])
+    }
+  }
+  scaled <- exact_condition(diagnostic)
+  if (base::qr(diagnostic)$rank < base::ncol(diagnostic)) scaled <- Inf
+  base::list(raw = raw, scaled = scaled, scaled_columns = base::unique(changed))
+}
+
 #' Diagnose an experimental design
 #'
 #' @param design Result from `build_design()`.
@@ -418,7 +475,8 @@ diagnose_design <- function(design,
   group <- as.character(metadata[[design$group_var]])
   rank <- qr(matrix)$rank
   residual_df <- nrow(matrix) - rank
-  condition_number <- tryCatch(kappa(matrix), error = function(e) Inf)
+  conditioning <- ps_design_condition_metrics(matrix)
+  condition_number <- conditioning$scaled
   reports <- list()
   add <- function(severity, check, count, message, action = "") {
     reports[[length(reports) + 1L]] <<- ps_message_row(
@@ -445,11 +503,15 @@ diagnose_design <- function(design,
     "Simplify the model or increase biological replication when residual degrees of freedom are low."
   )
   add(
-    if (is.infinite(condition_number) || condition_number > 100) "error" else
+    if (!base::is.finite(condition_number) || condition_number > 100) "error" else
       if (condition_number > 30) "warning" else "pass",
     "condition_number", condition_number,
-    paste0("Design condition number: ", signif(condition_number, 4), "."),
-    "High values indicate unstable or nearly confounded coefficient estimates."
+    base::paste0(
+      "Scaled design condition number: ", base::signif(condition_number, 4),
+      "; raw condition number: ", base::signif(conditioning$raw, 4),
+      ". Both use exact singular values. Scaling is for diagnostics only."
+    ),
+    "High scaled values indicate possible near-confounding. Review redundant terms and covariate overlap between groups."
   )
 
   counts <- table(group)
@@ -533,6 +595,9 @@ diagnose_design <- function(design,
     metrics = list(
       samples = nrow(matrix), coefficients = ncol(matrix), rank = rank,
       residual_df = residual_df, condition_number = condition_number,
+      condition_number_raw = conditioning$raw,
+      condition_number_scaled = condition_number,
+      condition_scaled_columns = conditioning$scaled_columns,
       replicate_counts = counts, approximate_power = approximate_power,
       assumed_within_sd = within_sd
     )

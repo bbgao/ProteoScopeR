@@ -644,9 +644,22 @@ mod_import_server <- function(id, rv) {
         ))
       }
       peptide <- rv$data$peptide_data
-      table <- cbind(
-        feature_id = rownames(peptide$assay),
-        as.data.frame(peptide$assay, check.names = FALSE)
+      feature_ids <- base::rownames(peptide$assay)
+      annotation <- base::data.frame(feature_id = feature_ids, stringsAsFactors = FALSE)
+      if (!base::is.null(peptide$feature_data$feature_id)) {
+        feature_rows <- base::match(feature_ids, peptide$feature_data$feature_id)
+        annotation_columns <- base::intersect(
+          base::c("protein_feature_id", "protein_id", "peptide_sequence"),
+          base::names(peptide$feature_data)
+        )
+        annotation <- base::cbind(
+          annotation,
+          peptide$feature_data[feature_rows, annotation_columns, drop = FALSE]
+        )
+      }
+      table <- base::cbind(
+        annotation,
+        base::as.data.frame(peptide$assay, check.names = FALSE)
       )
       display_table(utils::head(table, 100L), rownames = FALSE, filter = "top",
                     options = list(scrollX = TRUE, pageLength = 15))

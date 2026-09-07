@@ -2,7 +2,7 @@
 # File: differential.R
 # Project: ProteoScopeR
 # Version: 0.2.3
-# Date: 2026-09-05
+# Date: 2026-09-07
 # Author: Benbo Gao <gaobenbo@gmail.com>
 # Organization: Biomedical Research Center of Sir Run Run Shaw Hospital,
 #   Zhejiang University School of Medicine, Hangzhou 310016
@@ -73,6 +73,15 @@ ps_standardize_result <- function(feature_id,
     issue = as.character(issue),
     stringsAsFactors = FALSE
   )
+}
+
+# Keep the standard column types even when every selected engine fails.
+# In particular, a missing estimate column is NULL, and abs(NULL) errors.
+ps_empty_differential_results <- function() {
+  prototype <- ps_standardize_result(
+    feature_id = NA_character_, contrast = NA_character_, engine = NA_character_
+  )
+  prototype[FALSE, , drop = FALSE]
 }
 
 ps_adjust_results <- function(results) {
@@ -412,57 +421,151 @@ ps_original_contrasts <- function(design, contrast_matrix) {
   out
 }
 
+# msqrob2 stores each hypothesis table in rowData under its contrast name.
+# Read that table directly (also supported by versions without msqrobCollect).
+ps_engine_numeric_column <- function(result, column, required = TRUE,
+                                     context = "statistical engine") {
+  x <- result[[column, exact = TRUE]]
+  if (base::is.null(x)) {
+    if (required) base::stop(
+      context, " result is missing column '", column, "'. Available columns: ",
+      base::paste(base::names(result), collapse = ", "), call. = FALSE
+    )
+    return(base::rep(NA_real_, base::nrow(result)))
+  }
+  if (base::is.factor(x)) x <- base::as.character(x)
+  if (base::is.list(x)) {
+    if (base::any(base::lengths(x) > 1L)) {
+      base::stop(context, " result column '", column,
+                 "' contains non-scalar entries.", call. = FALSE)
+    }
+    x <- base::vapply(x, function(value) {
+      if (base::length(value) == 0L) NA_character_ else base::as.character(value)
+    }, base::character(1))
+  }
+  value <- base::suppressWarnings(base::as.numeric(x))
+  if (base::length(value) != base::nrow(result) ||
+      base::any(!base::is.na(x) & base::is.na(value))) {
+    base::stop(context, " result column '", column,
+               "' contains non-numeric values.", call. = FALSE)
+  }
+  value
+}
+
+ps_msqrob2_numeric_column <- function(result, column, required = TRUE) {
+  ps_engine_numeric_column(result, column, required, context = "msqrob2")
+}
+
 ps_run_msqrob2 <- function(matrix, design, contrast_matrix, confidence = 0.95) {
   ps_require("msqrob2", "msqrob2 robust differential abundance")
-  ps_require("QFeatures", "msqrob2 data container")
   ps_require("SummarizedExperiment", "msqrob2 data container")
-  se <- SummarizedExperiment::SummarizedExperiment(
-    assays = list(abundance = matrix),
+  stage <- function(label, expr) {
+    base::tryCatch(expr, error = function(e) {
+      base::stop(
+        "msqrob2 ", base::as.character(utils::packageVersion("msqrob2")),
+        " [", label, "]: ", base::conditionMessage(e), call. = FALSE
+      )
+    })
+  }
+  if (!base::is.numeric(confidence) || base::length(confidence) != 1L ||
+      !base::is.finite(confidence) || confidence <= 0 || confidence >= 1) {
+    base::stop("msqrob2 confidence must be a number between 0 and 1.", call. = FALSE)
+  }
+  matrix <- base::as.matrix(matrix)
+  contrast_matrix <- base::as.matrix(contrast_matrix)
+  if (!base::is.numeric(matrix) || !base::is.numeric(contrast_matrix) ||
+      base::any(!base::is.finite(contrast_matrix))) {
+    base::stop("msqrob2 requires a numeric assay and finite numeric contrasts.", call. = FALSE)
+  }
+  if (base::is.null(base::rownames(matrix)) ||
+      base::anyNA(base::rownames(matrix)) ||
+      base::any(!base::nzchar(base::rownames(matrix))) ||
+      base::anyDuplicated(base::rownames(matrix))) {
+    base::stop("msqrob2 requires unique, nonblank feature identifiers.", call. = FALSE)
+  }
+  coefficients <- base::colnames(design$matrix)
+  if (base::is.null(base::rownames(contrast_matrix)) ||
+      base::anyDuplicated(base::rownames(contrast_matrix)) ||
+      !base::setequal(base::rownames(contrast_matrix), coefficients)) {
+    base::stop("msqrob2 contrast rows must match the design coefficients.", call. = FALSE)
+  }
+  contrast_matrix <- contrast_matrix[coefficients, , drop = FALSE]
+  contrast_names <- base::colnames(contrast_matrix)
+  if (base::is.null(contrast_names) || base::anyNA(contrast_names) ||
+      base::any(!base::nzchar(contrast_names)) || base::anyDuplicated(contrast_names)) {
+    base::stop("msqrob2 requires unique, nonblank contrast names.", call. = FALSE)
+  }
+  aligned <- ps_align_differential_inputs(matrix, design)
+  matrix <- aligned$matrix
+  design <- aligned$design
+  # Use the SE method so formula variables are read from this assay's colData,
+  # rather than relying on QFeatures to propagate sample metadata.
+  se <- stage("data container", SummarizedExperiment::SummarizedExperiment(
+    assays = base::list(abundance = matrix),
     colData = design$sample_data
-  )
-  object <- QFeatures::QFeatures(list(protein = se))
-  fitted <- msqrob2::msqrob(
-    object = object,
-    i = "protein",
-    formula = design$fixed_formula,
-    robust = TRUE
-  )
+  ))
+  fitted <- stage("model fitting", msqrob2::msqrob(
+    object = se, formula = design$fixed_formula, robust = TRUE, ridge = FALSE
+  ))
   original_contrasts <- ps_original_contrasts(design, contrast_matrix)
-  rows <- lapply(seq_len(ncol(original_contrasts)), function(i) {
+  rows <- base::lapply(base::seq_len(base::ncol(original_contrasts)), function(i) {
     current <- original_contrasts[, i, drop = FALSE]
-    tested <- msqrob2::hypothesisTest(
-      object = fitted,
-      i = "protein",
-      contrast = current
-    )
-    result <- as.data.frame(msqrob2::msqrobCollect(tested[["protein"]], current))
-    feature_id <- as.character(result$feature %||% rownames(result))
-    if (length(feature_id) != nrow(result) || any(!nzchar(feature_id))) {
-      stop("msqrob2 returned an invalid feature identifier column.", call. = FALSE)
-    }
-    feature_index <- match(feature_id, rownames(matrix))
-    average_abundance <- rep(NA_real_, length(feature_id))
-    n_observed <- rep(NA_integer_, length(feature_id))
-    matched <- which(!is.na(feature_index))
-    if (length(matched) > 0L) {
-      average_abundance[matched] <- apply(
-        matrix[feature_index[matched], , drop = FALSE], 1L, ps_safe_mean
+    contrast_name <- base::colnames(current)[1L]
+    # An internal name cannot collide with model columns or user feature metadata.
+    result_key <- "ps_msqrob2_test"
+    base::colnames(current) <- result_key
+    tested <- stage(base::paste("hypothesis test", contrast_name), msqrob2::hypothesisTest(
+      object = fitted, contrast = current, overwrite = TRUE
+    ))
+    stage(base::paste("result extraction", contrast_name), {
+      table <- SummarizedExperiment::rowData(tested)[[result_key]]
+      if (base::is.null(table)) base::stop("No hypothesis table was returned.", call. = FALSE)
+      result <- base::as.data.frame(table)
+      feature_id <- base::rownames(result)
+      if (base::is.null(feature_id) || base::anyNA(feature_id) ||
+          base::any(!base::nzchar(feature_id)) || base::anyDuplicated(feature_id) ||
+          !base::setequal(feature_id, base::rownames(matrix))) {
+        base::stop("Hypothesis-table feature identifiers do not match the assay.", call. = FALSE)
+      }
+      feature_index <- base::match(feature_id, base::rownames(matrix))
+      estimate <- ps_msqrob2_numeric_column(result, "logFC")
+      std_error <- ps_msqrob2_numeric_column(result, "se")
+      df <- ps_msqrob2_numeric_column(result, "df", required = FALSE)
+      statistic <- ps_msqrob2_numeric_column(result, "t", required = FALSE)
+      p_value <- ps_msqrob2_numeric_column(result, "pval")
+      adjusted <- ps_msqrob2_numeric_column(result, "adjPval", required = FALSE)
+      if (!"t" %in% base::names(result)) statistic <- estimate / std_error
+      if (!"adjPval" %in% base::names(result)) adjusted <- stats::p.adjust(p_value, method = "BH")
+      # Use posterior, not residual, degrees of freedom for moderated intervals.
+      if (!"df" %in% base::names(result)) {
+        models <- SummarizedExperiment::rowData(tested)[["msqrobModels"]]
+        model_index <- base::match(feature_id, base::rownames(tested))
+        if (!base::is.null(models)) {
+          df <- base::vapply(model_index, function(j) {
+            base::tryCatch(base::as.numeric(msqrob2::getDfPosterior(models[[j]])),
+                           error = function(e) NA_real_)
+          }, base::numeric(1))
+        }
+      }
+      valid_df <- !base::is.na(df) & df > 0
+      critical <- base::rep(NA_real_, base::length(df))
+      critical[valid_df] <- stats::qt((1 + confidence) / 2, df = df[valid_df])
+      issue <- base::rep(NA_character_, base::length(df))
+      issue[!valid_df] <- "Posterior degrees of freedom unavailable; confidence interval omitted."
+      failed <- !base::is.finite(estimate) | !base::is.finite(std_error) |
+        std_error < 0 | !base::is.finite(p_value)
+      issue[failed] <- "msqrob2 did not return an estimable test for this feature."
+      ps_standardize_result(
+        feature_id = feature_id, contrast = contrast_name, engine = "msqrob2",
+        estimate = estimate, std_error = std_error, statistic = statistic, df = df,
+        p_value = p_value, adj_p_value = adjusted,
+        ci_low = estimate - critical * std_error,
+        ci_high = estimate + critical * std_error,
+        average_abundance = base::apply(matrix[feature_index, , drop = FALSE], 1L, ps_safe_mean),
+        n_obs = base::rowSums(base::is.finite(matrix[feature_index, , drop = FALSE])),
+        issue = issue
       )
-      n_observed[matched] <- rowSums(
-        is.finite(matrix[feature_index[matched], , drop = FALSE])
-      )
-    }
-    critical <- stats::qt(1 - (1 - confidence) / 2, df = result$df)
-    ps_standardize_result(
-      feature_id = feature_id,
-      contrast = colnames(current)[1L], engine = "msqrob2",
-      estimate = result$logFC, std_error = result$se,
-      statistic = result$t, df = result$df,
-      p_value = result$pval, adj_p_value = result$adjPval,
-      ci_low = result$logFC - critical * result$se,
-      ci_high = result$logFC + critical * result$se,
-      average_abundance = average_abundance, n_obs = n_observed
-    )
+    })
   })
   ps_bind_rows(rows)
 }
@@ -533,50 +636,112 @@ ps_run_paired <- function(matrix, design, contrast_matrix, confidence = 0.95) {
   ps_adjust_results(ps_bind_rows(rows))
 }
 
+# Keep numerical extraction inside the feature error handler. emmeans uses
+# z.ratio/asymp.LCL/asymp.UCL when inference is asymptotic.
+ps_mixed_result <- function(result, feature_id, average_abundance, n_obs) {
+  result <- base::as.data.frame(result)
+  if (base::nrow(result) == 0L) base::stop("Empty contrast summary.", call. = FALSE)
+  column <- function(candidates, required = TRUE) {
+    found <- candidates[candidates %in% base::names(result)]
+    name <- if (base::length(found)) found[1L] else candidates[1L]
+    ps_engine_numeric_column(result, name, required, context = "Mixed-effects")
+  }
+  estimate <- column("estimate")
+  se <- column("SE")
+  p_value <- column("p.value")
+  issue <- base::rep(NA_character_, base::nrow(result))
+  issue <- ps_append_issue(issue,
+    !base::is.finite(estimate) | !base::is.finite(se) | se < 0 |
+      !base::is.finite(p_value),
+    "Mixed-effects contrast was not estimable for this feature.")
+  ps_standardize_result(
+    feature_id = base::rep(feature_id, base::nrow(result)),
+    contrast = ps_result_column(result, "contrast", context = "Mixed-effects"),
+    engine = "mixed_effects", estimate = estimate, std_error = se,
+    statistic = column(base::c("t.ratio", "z.ratio")), df = column("df"),
+    p_value = p_value,
+    ci_low = column(base::c("lower.CL", "asymp.LCL")),
+    ci_high = column(base::c("upper.CL", "asymp.UCL")),
+    average_abundance = average_abundance, n_obs = n_obs, issue = issue
+  )
+}
+
 ps_run_mixed <- function(matrix, design, contrast_matrix, confidence = 0.95) {
   ps_require("lmerTest", "mixed-effects differential abundance")
   ps_require("emmeans", "mixed-effects contrasts")
-  if (!grepl("[|]", design$mixed_formula_text)) {
-    stop(
+  if (!base::is.numeric(confidence) || base::length(confidence) != 1L ||
+      !base::is.finite(confidence) || confidence <= 0 || confidence >= 1) {
+    base::stop("Mixed-effects confidence must be a number between 0 and 1.", call. = FALSE)
+  }
+  matrix <- base::as.matrix(matrix)
+  contrast_matrix <- base::as.matrix(contrast_matrix)
+  if (!base::is.numeric(matrix) || !base::is.numeric(contrast_matrix) ||
+      base::any(!base::is.finite(contrast_matrix))) {
+    base::stop("Mixed-effects requires a numeric assay and finite numeric contrasts.", call. = FALSE)
+  }
+  if (!base::grepl("[|]", design$mixed_formula_text)) {
+    base::stop(
       "The mixed-effects engine requires a random-effect term. Choose a paired, repeated-measures, or custom mixed design.",
       call. = FALSE
     )
   }
-  group_contrasts <- ps_group_contrast_matrix(design, contrast_matrix)
-  contrast_methods <- lapply(seq_len(nrow(group_contrasts)), function(i) group_contrasts[i, ])
-  names(contrast_methods) <- rownames(group_contrasts)
-  rhs <- sub("^[[:space:]]*~", "", design$mixed_formula_text)
-  formula <- stats::as.formula(paste("abundance ~", rhs))
-  rows <- vector("list", nrow(matrix))
-  for (feature in seq_len(nrow(matrix))) {
+  aligned <- ps_align_differential_inputs(matrix, design)
+  matrix <- aligned$matrix
+  design <- aligned$design
+  group_contrasts <- base::tryCatch(
+    ps_group_contrast_matrix(design, contrast_matrix),
+    error = function(e) base::stop("Mixed-effects [contrast setup]: ",
+      base::conditionMessage(e), call. = FALSE)
+  )
+  rhs <- base::sub("^[[:space:]]*~", "", design$mixed_formula_text)
+  formula <- stats::as.formula(base::paste("abundance ~", rhs))
+  rows <- base::vector("list", base::nrow(matrix))
+  for (feature in base::seq_len(base::nrow(matrix))) {
+    stage <- "input preparation"
     data <- design$sample_data
-    data$abundance <- as.numeric(matrix[feature, data$sample_id])
-    data <- data[is.finite(data$abundance), , drop = FALSE]
-    result <- tryCatch({
+    result <- base::tryCatch({
+      data$abundance <- base::as.numeric(matrix[feature, data$sample_id])
+      data <- data[base::is.finite(data$abundance), , drop = FALSE]
+      stage <- "model fitting"
       fit <- lmerTest::lmer(formula, data = data, REML = FALSE)
+      stage <- "estimated marginal means"
       means <- emmeans::emmeans(fit, specs = design$group_var)
+      # Match contrast weights to the actual emmeans grid order.
+      grid <- base::as.data.frame(means)
+      levels <- base::as.character(grid[[design$group_var]])
+      if (base::anyDuplicated(levels) ||
+          !base::setequal(levels, base::colnames(group_contrasts))) {
+        base::stop("Estimated group levels do not match the requested contrasts.", call. = FALSE)
+      }
+      contrast_methods <- base::lapply(base::seq_len(base::nrow(group_contrasts)),
+        function(i) base::unname(group_contrasts[i, levels]))
+      base::names(contrast_methods) <- base::rownames(group_contrasts)
+      stage <- "contrast testing"
       tests <- emmeans::contrast(means, method = contrast_methods, adjust = "none")
-      as.data.frame(summary(tests, infer = c(TRUE, TRUE), level = confidence))
-    }, error = function(e) e)
-    if (inherits(result, "error")) {
-      rows[[feature]] <- ps_standardize_result(
-        feature_id = rep(rownames(matrix)[feature], nrow(group_contrasts)),
-        contrast = rownames(group_contrasts), engine = "mixed_effects",
-        n_obs = nrow(data), issue = conditionMessage(result)
+      stage <- "contrast summary"
+      table <- base::as.data.frame(base::summary(
+        tests, infer = base::c(TRUE, TRUE), level = confidence, adjust = "none"
+      ))
+      stage <- "result extraction"
+      ps_mixed_result(table, base::rownames(matrix)[feature],
+                      ps_safe_mean(data$abundance), base::nrow(data))
+    }, error = function(e) {
+      ps_standardize_result(
+        feature_id = base::rep(base::rownames(matrix)[feature], base::nrow(group_contrasts)),
+        contrast = base::rownames(group_contrasts), engine = "mixed_effects",
+        n_obs = base::nrow(data),
+        issue = base::paste0("Mixed-effects [", stage, "]: ", base::conditionMessage(e))
       )
-      next
-    }
-    rows[[feature]] <- ps_standardize_result(
-      feature_id = rep(rownames(matrix)[feature], nrow(result)),
-      contrast = result$contrast, engine = "mixed_effects",
-      estimate = result$estimate, std_error = result$SE,
-      statistic = result$t.ratio, df = result$df,
-      p_value = result$p.value,
-      ci_low = result$lower.CL, ci_high = result$upper.CL,
-      average_abundance = ps_safe_mean(data$abundance), n_obs = nrow(data)
-    )
+    })
+    rows[[feature]] <- result
   }
-  ps_adjust_results(ps_bind_rows(rows))
+  combined <- ps_adjust_results(ps_bind_rows(rows))
+  if (base::nrow(combined) > 0L && !base::any(base::is.finite(combined$p_value))) {
+    messages <- base::unique(combined$issue[!base::is.na(combined$issue)])
+    base::stop("Mixed-effects returned no valid tests. ",
+      base::paste(utils::head(messages, 3L), collapse = " | "), call. = FALSE)
+  }
+  combined
 }
 
 ps_run_anova <- function(matrix, design) {
@@ -639,6 +804,7 @@ ps_consensus_results <- function(results, fdr = 0.05, fold_change = 0.5) {
 }
 
 ps_method_agreement <- function(results) {
+  if (base::is.null(results) || base::nrow(results) == 0L) return(base::data.frame())
   valid <- results[is.finite(results$estimate), , drop = FALSE]
   if (nrow(valid) == 0L) return(data.frame())
   contrasts <- unique(valid$contrast)
@@ -670,6 +836,7 @@ ps_method_agreement <- function(results) {
 }
 
 ps_membership_patterns <- function(results, fdr = 0.05, fold_change = 0.5) {
+  if (base::is.null(results) || base::nrow(results) == 0L) return(base::data.frame())
   significant <- results[
     is.finite(results$adj_p_value) & results$adj_p_value < fdr &
       is.finite(results$estimate) & abs(results$estimate) >= fold_change,
@@ -995,6 +1162,9 @@ run_differential <- function(matrix,
     }
   }
   combined <- ps_bind_rows(results)
+  if (base::is.null(combined) || base::nrow(combined) == 0L) {
+    combined <- ps_empty_differential_results()
+  }
   list(
     results = combined,
     by_engine = results,

@@ -766,7 +766,11 @@ clean_proteomics_data <- function(data,
       }
     }
     full_ids <- as.character(data[[mapping$feature_id]])
-    ids <- ps_first_feature_id(full_ids)
+    ids <- if (isTRUE(mapping$preserve_feature_ids)) {
+      full_ids
+    } else {
+      ps_first_feature_id(full_ids)
+    }
     raw_samples <- as.character(data[[mapping$sample_id]])
     unique_raw_samples <- unique(raw_samples)
     unique_clean_samples <- ps_clean_sample_names(
@@ -840,7 +844,11 @@ clean_proteomics_data <- function(data,
     ))
     colnames(mat) <- cleaned_sample_names
     full_ids <- as.character(data[[mapping$feature_id]])
-    ids <- ps_first_feature_id(full_ids)
+    ids <- if (isTRUE(mapping$preserve_feature_ids)) {
+      full_ids
+    } else {
+      ps_first_feature_id(full_ids)
+    }
     collapsed <- ps_collapse_matrix(mat, ids, duplicate_method)
     source_sample_names <- intensity_columns
   }
@@ -1498,6 +1506,37 @@ ps_fill_from_lookup <- function(current, keys, lookup) {
   current
 }
 
+# Build linked IDs before cleaning/collapsing so shared sequences retain their
+# parent protein. Normalize the protein group exactly as the primary assay does.
+ps_prepare_linked_peptides <- function(data, mapping, protein_feature_column) {
+  protein_feature_id <- ps_first_feature_id(data[[protein_feature_column]])
+  peptide_sequence <- base::trimws(base::as.character(data[[mapping$peptide_id]]))
+  missing <- base::is.na(protein_feature_id) | !base::nzchar(protein_feature_id) |
+    base::is.na(peptide_sequence) | !base::nzchar(peptide_sequence)
+  if (base::any(missing)) {
+    base::stop(
+      "Linked peptide rows require both a protein feature ID and a peptide sequence.",
+      call. = FALSE
+    )
+  }
+  data$protein_feature_id <- protein_feature_id
+  data$peptide_sequence <- peptide_sequence
+  # Preserve already-qualified IDs (for example P00001_pep1).
+  data$ProteoScopeR.linked_feature_id <- base::ifelse(
+    base::startsWith(peptide_sequence, base::paste0(protein_feature_id, "_")),
+    peptide_sequence,
+    base::paste(protein_feature_id, peptide_sequence, sep = "_")
+  )
+  mapping$extra_feature_columns <- base::unique(base::c(
+    mapping$extra_feature_columns, mapping$feature_id,
+    protein_feature_column, "protein_feature_id", "peptide_sequence"
+  ))
+  mapping$feature_id <- "ProteoScopeR.linked_feature_id"
+  # Do not parse separators inside the peptide sequence as protein-group syntax.
+  mapping$preserve_feature_ids <- TRUE
+  base::list(data = data, mapping = mapping)
+}
+
 ps_attach_peptide_assay <- function(object, peptide_object, assay_name) {
   peptide_assay <- as.matrix(peptide_object$assay)
   aligned <- matrix(
@@ -1784,8 +1823,9 @@ ps_process_diann <- function(protein_data, peptide_data, method, platform,
     intensity_columns = shared_sample_columns,
     extra_feature_columns = c(peptide_group, "Modified.Sequence", "Stripped.Sequence", "Precursor.Charge")
   )
+  linked <- ps_prepare_linked_peptides(peptide_data, peptide_mapping, peptide_group)
   peptide_object <- ps_clean_platform_table(
-    peptide_data, peptide_mapping, method, platform, sample_metadata,
+    linked$data, linked$mapping, method, platform, sample_metadata,
     sample_id_prefix, duplicate_method, filter_contaminants, filter_decoys,
     transform, zero_as_missing
   )
@@ -1908,8 +1948,9 @@ ps_process_spectronaut <- function(protein_data, peptide_data, method, platform,
     "(^|[;|])CON__|^Cont_", as.character(peptide_data[[peptide_group]]), ignore.case = TRUE
   )
   peptide_mapping <- ps_spectronaut_mapping(peptide_data, "precursor")
+  linked <- ps_prepare_linked_peptides(peptide_data, peptide_mapping, peptide_group)
   peptide_object <- ps_clean_platform_table(
-    peptide_data, peptide_mapping, method, platform, sample_metadata,
+    linked$data, linked$mapping, method, platform, sample_metadata,
     sample_id_prefix, duplicate_method, filter_contaminants, filter_decoys,
     transform, zero_as_missing
   )
@@ -1957,8 +1998,9 @@ ps_process_skyline <- function(data, method, platform, sample_metadata,
     protein_id = protein, peptide_id = peptide, gene = gene,
     description = description, level = "peptide"
   )
+  linked <- ps_prepare_linked_peptides(data, peptide_mapping, protein)
   peptide_object <- ps_clean_platform_table(
-    data, peptide_mapping, method, platform, sample_metadata, sample_id_prefix,
+    linked$data, linked$mapping, method, platform, sample_metadata, sample_id_prefix,
     duplicate_method, filter_contaminants, filter_decoys, transform, zero_as_missing
   )
   ps_attach_peptide_assay(object, peptide_object, "Skyline peptides")

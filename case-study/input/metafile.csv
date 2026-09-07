@@ -1,4 +1,4 @@
-ColName,ShortName,Group,Gender,Age,BCVA,SE,ACD,AL
+ColName,ShortName,group,sex,age,BCVA,SE,ACD,AL
 PMCNV-1,pmCNV1,pmCNV,F,35,0.1,-15,3.13,30.4
 PMCNV-23,pmCNV23,pmCNV,F,35,0.4,-4,2.8,26.1
 PMCNV-24,pmCNV24,pmCNV,F,30,1,-9.5,3.58,25.51
