@@ -1,7 +1,7 @@
 ---
 title: "ProteoScopeR End-to-End Workflow"
 author: "Benbo Gao"
-date: "2026-09-05"
+date: "2026-09-08"
 output: rmarkdown::html_vignette
 vignette: >
   %\VignetteIndexEntry{ProteoScopeR End-to-End Workflow}
@@ -135,6 +135,30 @@ package versions, and reproduction scripts.
 The MSstats differential engine remains supported. The older MSstatsConvert
 import API was intentionally removed in version 0.2.1 and is not included in
 version 0.2.3.
+
+# Exportable method comparison figures (v0.2.4)
+
+The new figure functions use the same saved method comparisons as the Shiny
+views. The differential comparison is restricted to one contrast and uses the
+current adjusted-P/log2FC thresholds. Adjusted P values retain their original
+testing families when showing common testable proteins.
+
+```{r comparison-figures, eval=FALSE}
+ProteoScopeR::plot_normalization_comparison(normalization, data$sample_data)
+matrix <- normalization$matrices$median
+missing <- ProteoScopeR::compare_missing_methods(matrix, data$sample_data,
+  methods = c("none", "complete_case", "minprob", "knn"), seed = 1701L)
+ProteoScopeR::plot_missing_comparison(missing, matrix)
+comparison <- ProteoScopeR::compare_differential_methods(result,
+  contrast = "Treatment-Control", fdr = 0.05, fold_change = 0.5)
+figure <- ProteoScopeR::plot_differential_comparison(comparison)
+ggplot2::ggsave("differential_comparison.pdf", figure, width = 12, height = 7)
+```
+
+In Shiny, use Normalization > Method comparison, Missing data > Imputed-value
+distributions, and Differential abundance > Method comparison. PDF and 300-dpi
+PNG downloads use the current figure and user-selected dimensions. The
+case-study source folder includes a script for the three manuscript figures.
 
 # Approved final analysis
 
