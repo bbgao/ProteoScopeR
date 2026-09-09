@@ -1,8 +1,8 @@
 # =============================================================================
 # File: normalization.R
 # Project: ProteoScopeR
-# Version: 0.2.3
-# Date: 2026-09-05
+# Version: 0.2.4
+# Date: 2026-09-08
 # Author: Benbo Gao <gaobenbo@gmail.com>
 # Organization: Biomedical Research Center of Sir Run Run Shaw Hospital,
 #   Zhejiang University School of Medicine, Hangzhou 310016
@@ -397,6 +397,8 @@ compare_normalizations <- function(matrix,
     matrices = matrices,
     metrics = ps_bind_rows(rows),
     errors = errors,
+    settings = list(methods = unique(methods), group_var = group_var,
+      batch_var = batch_var, reference_samples = reference_samples),
     guidance = paste(
       "Use the recommendation as a starting point, then confirm it against the",
       "experimental design, distribution plots, within-group variability, and PCA.",

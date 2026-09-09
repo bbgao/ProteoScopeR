@@ -1,8 +1,8 @@
 # =============================================================================
 # File: 00-utils.R
 # Project: ProteoScopeR
-# Version: 0.2.3
-# Date: 2026-09-05
+# Version: 0.2.4
+# Date: 2026-09-08
 # Author: Benbo Gao <gaobenbo@gmail.com>
 # Organization: Biomedical Research Center of Sir Run Run Shaw Hospital,
 #   Zhejiang University School of Medicine, Hangzhou 310016

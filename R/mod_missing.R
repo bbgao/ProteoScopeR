@@ -1,8 +1,8 @@
 # =============================================================================
 # File: mod_missing.R
 # Project: ProteoScopeR
-# Version: 0.2.3
-# Date: 2026-09-05
+# Version: 0.2.4
+# Date: 2026-09-08
 # Author: Benbo Gao <gaobenbo@gmail.com>
 # Organization: Biomedical Research Center of Sir Run Run Shaw Hospital,
 #   Zhejiang University School of Medicine, Hangzhou 310016
@@ -121,6 +121,9 @@ mod_missing_ui <- function(id) {
         ),
         shiny::tabPanel(
           "Imputed-value distributions",
+          shiny::selectInput(ns("comparison_type"), "Figure", c(
+            "Observed vs imputed densities" = "density", "Retained features" = "retained")),
+          ps_comparison_download_ui(ns),
           shiny::plotOutput(ns("imputed_plot"), height = 620)
         ),
         shiny::tabPanel(
@@ -591,43 +594,16 @@ mod_missing_server <- function(id, rv) {
         )
     })
 
-    output$imputed_plot <- shiny::renderPlot({
+    missing_comparison_plot <- shiny::reactive({
       shiny::req(rv$missing$comparison)
-      methods <- names(rv$missing$comparison$matrices)
-      rows <- lapply(methods, function(method) {
-        result <- rv$missing$comparison$matrices[[method]]
-        original <- base_matrix()[rownames(result), , drop = FALSE]
-        data.frame(
-          value = as.numeric(result),
-          status = ifelse(
-            as.vector(is.finite(original)),
-            "Observed",
-            "Filled / previously missing"
-          ),
-          method = method,
-          stringsAsFactors = FALSE
-        )
-      })
-      data <- ps_bind_rows(rows)
-      data <- data[is.finite(data$value), , drop = FALSE]
-      if (nrow(data) > 100000L) {
-        indices <- unique(round(seq(1, nrow(data), length.out = 100000L)))
-        data <- data[indices, , drop = FALSE]
-      }
-      ggplot2::ggplot(
-        data,
-        ggplot2::aes(x = value, color = status, fill = status)
-      ) +
-        ggplot2::geom_density(alpha = 0.2) +
-        ggplot2::facet_wrap(~method, scales = "free_y") +
-        ggplot2::labs(
-          x = "Log2 intensity",
-          y = "Density",
-          color = NULL,
-          fill = NULL
-        ) +
-        ggplot2::theme_minimal(base_size = 11)
+      shiny::validate(shiny::need(length(rv$missing$comparison$matrices) > 0L,
+        "No strategies completed. Inspect Sensitivity report."))
+      plot_missing_comparison(rv$missing$comparison, base_matrix(),
+        type = input$comparison_type %||% "density")
     })
+    output$imputed_plot <- shiny::renderPlot({ missing_comparison_plot() })
+    output$download_comparison <- ps_comparison_download(input,
+      missing_comparison_plot, "ProteoScopeR_missing_comparison")
 
     output$assumptions <- DT::renderDT({
       display_table(

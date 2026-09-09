@@ -1,8 +1,8 @@
 # =============================================================================
 # File: mod_ai_workflow.R
 # Project: ProteoScopeR
-# Version: 0.2.3
-# Date: 2026-09-05
+# Version: 0.2.4
+# Date: 2026-09-08
 # Author: Benbo Gao <gaobenbo@gmail.com>
 # Organization: Biomedical Research Center of Sir Run Run Shaw Hospital,
 #   Zhejiang University School of Medicine, Hangzhou 310016
@@ -457,7 +457,7 @@ mod_ai_workflow_server <- function(id, rv) {
     })
 
     output$download_config <- shiny::downloadHandler(
-      filename = function() "proteoscope_config_v0.2.3.yaml",
+      filename = function() "proteoscope_config_v0.2.4.yaml",
       content = function(file) {
         shiny::req(rv$data)
         export_proteoscope_config(staged() %||% current_config(), file)

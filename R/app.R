@@ -1,8 +1,8 @@
 # =============================================================================
 # File: app.R
 # Project: ProteoScopeR
-# Version: 0.2.3
-# Date: 2026-09-05
+# Version: 0.2.4
+# Date: 2026-09-08
 # Author: Benbo Gao <gaobenbo@gmail.com>
 # Organization: Biomedical Research Center of Sir Run Run Shaw Hospital,
 #   Zhejiang University School of Medicine, Hangzhou 310016
@@ -18,7 +18,7 @@ app_about_ui <- function() {
       shiny::p(
         "ProteoScopeR is a format-flexible and statistically transparent platform for quantitative proteomics.",
         paste(
-          "Version 0.2.3 runs scientist-approved configurations before final export,",
+          "Version 0.2.4 adds exportable side-by-side method comparison figures,",
           "preserves the executed analysis state, and stores analysis logs in the log directory."
         )
       ),

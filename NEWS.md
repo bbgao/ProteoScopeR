@@ -1,3 +1,10 @@
+# ProteoScopeR 0.2.4
+
+Added exportable method-comparison figures for normalization, imputation and
+differential abundance, with shared axes, current-threshold counts and
+contrast-specific intersections. See CHANGELOG_v0.2.4.md and
+COMPARISON_AUDIT_v0.2.4.md.
+
 # ProteoScopeR 0.2.3
 
 Approved analyses are now executed before final export. Fixed QRILC matrix extraction and near-zero QC scaling; moved renamed MSstats logs into log/. Native RDS exports preserve the analysis state. See CHANGELOG_v0.2.3.md for details.

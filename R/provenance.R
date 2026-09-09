@@ -1,8 +1,8 @@
 # =============================================================================
 # File: provenance.R
 # Project: ProteoScopeR
-# Version: 0.2.3
-# Date: 2026-09-05
+# Version: 0.2.4
+# Date: 2026-09-08
 # Author: Benbo Gao <gaobenbo@gmail.com>
 # Organization: Biomedical Research Center of Sir Run Run Shaw Hospital,
 #   Zhejiang University School of Medicine, Hangzhou 310016
@@ -125,7 +125,7 @@ ps_reproduction_script <- function(data,
     "",
     "if (!requireNamespace(\"ProteoScopeR\", quietly = TRUE)) {",
     "  stop(",
-    "    \"Install ProteoScopeR 0.2.3 or newer before running this script.\",",
+    "    \"Install ProteoScopeR 0.2.4 or newer before running this script.\",",
     "    call. = FALSE",
     "  )",
     "}",
@@ -362,7 +362,7 @@ ps_bundle_readme <- function() {
     "==========================================",
     "",
     "1. Unzip the complete archive into one directory.",
-    "2. Install ProteoScopeR version 0.2.3 or newer.",
+    "2. Install ProteoScopeR version 0.2.4 or newer.",
     "3. Verify the archive: Rscript verify_checksums.R",
     "4. Re-run the analysis: Rscript reproduce_analysis.R",
     "5. Optional HTML report: Rscript render_report.R",
@@ -958,7 +958,7 @@ export_analysis_bundle <- function(data,
 
   parameters <- list(
     generated = format(Sys.time(), tz = "UTC", usetz = TRUE),
-    package_version = "0.2.3",
+    package_version = "0.2.4",
     display_digits = ps_display_digits(display_digits),
     input_source = data$source,
     design = list(

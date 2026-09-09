@@ -1,8 +1,8 @@
 # =============================================================================
 # File: ai_workflow.R
 # Project: ProteoScopeR
-# Version: 0.2.3
-# Date: 2026-09-05
+# Version: 0.2.4
+# Date: 2026-09-08
 # Author: Benbo Gao <gaobenbo@gmail.com>
 # Organization: Biomedical Research Center of Sir Run Run Shaw Hospital,
 #   Zhejiang University School of Medicine, Hangzhou 310016
@@ -52,7 +52,7 @@ ps_proteoscope_version <- function() {
     )
     if (!is.na(source_version) && nzchar(source_version)) return(source_version)
   }
-  "0.2.3"
+  "0.2.4"
 }
 
 ps_object_md5 <- function(x) {

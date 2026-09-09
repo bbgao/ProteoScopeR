@@ -1,8 +1,8 @@
 # =============================================================================
 # File: differential.R
 # Project: ProteoScopeR
-# Version: 0.2.3
-# Date: 2026-09-07
+# Version: 0.2.4
+# Date: 2026-09-08
 # Author: Benbo Gao <gaobenbo@gmail.com>
 # Organization: Biomedical Research Center of Sir Run Run Shaw Hospital,
 #   Zhejiang University School of Medicine, Hangzhou 310016
@@ -1175,6 +1175,16 @@ run_differential <- function(matrix,
     agreement = ps_method_agreement(combined),
     membership = ps_membership_patterns(combined, fdr, fold_change),
     engine_comparison = ps_statistical_engine_comparison(combined),
+    input_matrices = ps_bind_rows(lapply(names(results), function(engine) {
+      m <- ps_align_differential_inputs(engine_matrices[[engine]] %||% matrix, design)$matrix
+      # Hash values and identifiers only; preprocessing attributes may differ
+      # even when engines received exactly the same numerical assay.
+      data.frame(engine = engine, features = nrow(m), samples = ncol(m),
+        missing_values = sum(!is.finite(m)),
+        matrix_md5 = ps_object_md5(list(values = as.numeric(m),
+          feature_id = rownames(m), sample_id = colnames(m))),
+        stringsAsFactors = FALSE)
+    })),
     thresholds = list(fdr = fdr, fold_change = fold_change, confidence = confidence),
     parallel = list(
       enabled = engine_runs$workers > 1L,

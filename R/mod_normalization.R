@@ -1,8 +1,8 @@
 # =============================================================================
 # File: mod_normalization.R
 # Project: ProteoScopeR
-# Version: 0.2.3
-# Date: 2026-09-05
+# Version: 0.2.4
+# Date: 2026-09-08
 # Author: Benbo Gao <gaobenbo@gmail.com>
 # Organization: Biomedical Research Center of Sir Run Run Shaw Hospital,
 #   Zhejiang University School of Medicine, Hangzhou 310016
@@ -70,6 +70,14 @@ mod_normalization_ui <- function(id) {
           "Comparison report",
           DT::DTOutput(ns("metrics")),
           shiny::verbatimTextOutput(ns("errors"))
+        ),
+        shiny::tabPanel(
+          "Method comparison",
+          shiny::p("Run normalization comparison to show every successful candidate on the same axes."),
+          shiny::selectInput(ns("comparison_type"), "Figure", c(
+            "Sample distributions" = "distribution", "Within-group variability" = "variability")),
+          ps_comparison_download_ui(ns),
+          shiny::plotOutput(ns("method_comparison"), height = 720)
         ),
         shiny::tabPanel(
           "Distribution changes",
@@ -462,6 +470,17 @@ mod_normalization_server <- function(id, rv) {
       }
       text
     })
+
+    normalization_comparison_plot <- shiny::reactive({
+      shiny::req(rv$normalization$comparison, rv$data)
+      shiny::validate(shiny::need(length(rv$normalization$comparison$matrices) > 0L,
+        "No normalization methods completed. Inspect Comparison report."))
+      plot_normalization_comparison(rv$normalization$comparison, rv$data$sample_data,
+        type = input$comparison_type %||% "distribution")
+    })
+    output$method_comparison <- shiny::renderPlot({ normalization_comparison_plot() })
+    output$download_comparison <- ps_comparison_download(input,
+      normalization_comparison_plot, "ProteoScopeR_normalization_comparison")
 
     output$distribution <- shiny::renderPlot({
       shiny::req(rv$normalization$comparison)

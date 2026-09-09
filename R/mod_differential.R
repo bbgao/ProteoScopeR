@@ -1,8 +1,8 @@
 # =============================================================================
 # File: mod_differential.R
 # Project: ProteoScopeR
-# Version: 0.2.3
-# Date: 2026-09-05
+# Version: 0.2.4
+# Date: 2026-09-08
 # Author: Benbo Gao <gaobenbo@gmail.com>
 # Organization: Biomedical Research Center of Sir Run Run Shaw Hospital,
 #   Zhejiang University School of Medicine, Hangzhou 310016
@@ -60,6 +60,25 @@ mod_differential_ui <- function(id) {
               ),
               DT::DTOutput(ns("engine_comparison_table"))
             )
+          )
+        ),
+        shiny::tabPanel("Method comparison",
+          shiny::p("Uses the display contrast and current FDR/log2FC thresholds. Select at least two successful engines to compare methods."),
+          shiny::uiOutput(ns("comparison_engines_ui")),
+          shiny::selectInput(ns("comparison_scope"), "Proteins shown",
+            c("Testable by every selected engine" = "common_tested",
+              "All testable proteins per engine" = "all_tested")),
+          shiny::selectInput(ns("comparison_type"), "Figure",
+            c("Side-by-side volcano plots" = "volcano", "Fold-change agreement" = "agreement",
+              "Exact significant-set intersections" = "overlap")),
+          shiny::tabsetPanel(
+            shiny::tabPanel("Figure", ps_comparison_download_ui(ns),
+              shiny::plotOutput(ns("method_comparison"), height = 720)),
+            shiny::tabPanel("Counts", DT::DTOutput(ns("comparison_counts")),
+              shiny::downloadButton(ns("download_comparison_counts"), "Download counts CSV")),
+            shiny::tabPanel("Pairwise agreement", DT::DTOutput(ns("comparison_agreement"))),
+            shiny::tabPanel("Engine inputs", DT::DTOutput(ns("comparison_inputs")),
+              shiny::p("Equal matrix checksums indicate identical values and identifiers. Different inputs make this a workflow comparison; check preprocessing before interpreting engine differences."))
           )
         ),
         shiny::tabPanel("Volcano", shiny::plotOutput(ns("volcano"), height = 620)),
@@ -356,6 +375,54 @@ mod_differential_server <- function(id, rv) {
         options = list(scrollX = TRUE, pageLength = 20)
       )
     })
+    output$comparison_engines_ui <- shiny::renderUI({
+      shiny::req(rv$differential$result, input$selected_contrast)
+      results <- rv$differential$result$results
+      choices <- unique(results$engine[results$contrast == input$selected_contrast])
+      selected <- shiny::isolate(input$comparison_engines)
+      if (is.null(selected)) selected <- choices
+      shiny::checkboxGroupInput(session$ns("comparison_engines"), "Engines in figure",
+        choices = choices, selected = intersect(selected, choices), inline = TRUE)
+    })
+    differential_comparison <- shiny::reactive({
+      shiny::req(rv$differential$result, input$selected_contrast)
+      shiny::validate(shiny::need(length(input$comparison_engines) > 0L,
+        "Choose engines with results for this contrast."))
+      compare_differential_methods(rv$differential$result, input$selected_contrast,
+        engines = input$comparison_engines, fdr = input$fdr %||% .05,
+        fold_change = input$fold_change %||% .5,
+        feature_scope = input$comparison_scope %||% "common_tested")
+    })
+    differential_comparison_plot <- shiny::reactive({
+      comparison <- differential_comparison()
+      type <- input$comparison_type %||% "volcano"
+      if (type == "agreement") shiny::validate(shiny::need(nrow(comparison$pairs) > 0L,
+        "Effect agreement requires two engines with shared testable proteins."))
+      plot_differential_comparison(comparison, type = type)
+    })
+    output$method_comparison <- shiny::renderPlot({ differential_comparison_plot() })
+    output$comparison_counts <- DT::renderDT({
+      display_table(differential_comparison()$counts, rownames = FALSE,
+        options = list(scrollX = TRUE, dom = "t"))
+    })
+    output$comparison_agreement <- DT::renderDT({
+      display_table(differential_comparison()$agreement, rownames = FALSE,
+        options = list(scrollX = TRUE, dom = "t"))
+    })
+    output$comparison_inputs <- DT::renderDT({
+      inputs <- differential_comparison()$input_matrices
+      shiny::validate(shiny::need(!is.null(inputs),
+        "Matrix provenance is unavailable in this older result. Rerun differential analysis with v0.2.4."))
+      inputs <- inputs[inputs$engine %in% input$comparison_engines, , drop = FALSE]
+      display_table(inputs, rownames = FALSE, options = list(scrollX = TRUE, dom = "t"))
+    })
+    output$download_comparison <- ps_comparison_download(input,
+      differential_comparison_plot, "ProteoScopeR_differential_comparison")
+    output$download_comparison_counts <- shiny::downloadHandler(
+      filename = function() paste0("ProteoScopeR_comparison_counts_",
+        format(Sys.time(), "%Y%m%d_%H%M%S"), ".csv"),
+      content = function(file) utils::write.csv(differential_comparison()$counts, file, row.names = FALSE))
+
     output$volcano <- shiny::renderPlot({
       shiny::req(selected_results())
       ps_plot_volcano(

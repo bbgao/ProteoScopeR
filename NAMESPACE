@@ -1,4 +1,4 @@
-# Generated for ProteoScopeR 0.2.3. Do not edit by hand without updating roxygen documentation.
+# Generated for ProteoScopeR 0.2.4. Do not edit by hand without updating roxygen documentation.
 
 S3method(print,ProteoScopeData)
 
@@ -43,3 +43,8 @@ export(validate_proteoscope_config)
 
 export(export_xomics_rdata)
 export(run_final_analysis)
+
+export(plot_normalization_comparison)
+export(plot_missing_comparison)
+export(compare_differential_methods)
+export(plot_differential_comparison)

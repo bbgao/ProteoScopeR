@@ -1,8 +1,8 @@
 # =============================================================================
 # File: missing.R
 # Project: ProteoScopeR
-# Version: 0.2.3
-# Date: 2026-09-05
+# Version: 0.2.4
+# Date: 2026-09-08
 # Author: Benbo Gao <gaobenbo@gmail.com>
 # Organization: Biomedical Research Center of Sir Run Run Shaw Hospital,
 #   Zhejiang University School of Medicine, Hangzhou 310016
@@ -45,7 +45,9 @@ ps_missing_parallel_lapply <- function(x, fun, seed = TRUE) {
   if (length(x) <= 1L) {
     return(lapply(x, fun))
   }
-  ps_require("future.apply", "parallel missing-data analysis")
+  if (!base::requireNamespace("future.apply", quietly = TRUE)) {
+    return(base::lapply(x, fun))
+  }
   future.apply::future_lapply(x, fun, future.seed = seed)
 }
 
@@ -449,6 +451,7 @@ compare_missing_methods <- function(matrix,
     effects = effects,
     metrics = ps_bind_rows(rows),
     errors = errors,
+    settings = list(methods = unique(methods), group_var = group_var, seed = seed),
     assumptions = ps_missing_assumptions(),
     guidance = paste(
       "Treat agreement and disagreement as sensitivity evidence.",

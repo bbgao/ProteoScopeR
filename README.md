@@ -1,4 +1,25 @@
-# ProteoScopeR 0.2.3
+# ProteoScopeR 0.2.4
+
+## Method comparison figures (new in v0.2.4)
+
+The app already computed normalization, missing-data and multi-engine sensitivity
+comparisons. Version 0.2.4 adds reusable, exportable figures showing the methods
+together:
+
+- **Normalization → Method comparison**: sample abundance distributions for all
+  successful candidates, plus within-group variability.
+- **Missing data → Imputed-value distributions**: observed vs imputed densities
+  on shared axes, with filled-value and retained-feature counts.
+- **Differential abundance → Method comparison**: side-by-side volcano plots,
+  pairwise effect scatterplots and exact significant-set intersections for one
+  contrast. Counts respond to the current adjusted-P/log2FC thresholds.
+
+Download PDF or 300-dpi PNG figures from each view. Script users can call
+`plot_normalization_comparison()`, `plot_missing_comparison()`,
+`compare_differential_methods()` and `plot_differential_comparison()`.
+See `COMPARISON_AUDIT_v0.2.4.md` for the audit, assumptions and figure guide.
+The case-study script `case-study/make_comparison_figures_v024.R` recreates the
+three figures and supporting panels, tables and provenance.
 
 ProteoScopeR is a modular R and Shiny application for transparent quantitative
 proteomics analysis. It supports explicit platform-aware import, schema and
@@ -20,13 +41,13 @@ comparison, controlled AI review, and reproducible export.
 
 ```r
 install.packages("remotes")
-remotes::install_local("ProteoScopeR_v0.2.3", dependencies = TRUE)
+remotes::install_local("ProteoScopeR_v0.2.4", dependencies = TRUE)
 ```
 
 For Bioconductor statistical engines and data containers, run:
 
 ```r
-source("ProteoScopeR_v0.2.3/install_dependencies.R")
+source("ProteoScopeR_v0.2.4/install_dependencies.R")
 ```
 
 ## Launch the application
@@ -35,7 +56,7 @@ source("ProteoScopeR_v0.2.3/install_dependencies.R")
 ProteoScopeR::run_app()
 ```
 
-From an RStudio source checkout, open `ProteoScopeR_v0.2.3.Rproj` and run
+From an RStudio source checkout, open `ProteoScopeR_v0.2.4.Rproj` and run
 `app.R`.
 
 ## Minimal programmatic example
