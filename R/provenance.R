@@ -1,12 +1,12 @@
 # =============================================================================
 # File: provenance.R
 # Project: ProteoScopeR
-# Version: 0.2.4
-# Date: 2026-09-08
+# Version: 1.0.0
+# Date: 2026-09-10
 # Author: Benbo Gao <gaobenbo@gmail.com>
 # Organization: Biomedical Research Center of Sir Run Run Shaw Hospital,
 #   Zhejiang University School of Medicine, Hangzhou 310016
-# Copyright (c) 2026 Benbo Gao. All rights reserved.
+# Copyright (c) 2026 Benbo Gao. Licensed under the MIT License.
 # Purpose: Reproducible bundles, checksums, reports, and export provenance.
 # =============================================================================
 
@@ -125,12 +125,16 @@ ps_reproduction_script <- function(data,
     "",
     "if (!requireNamespace(\"ProteoScopeR\", quietly = TRUE)) {",
     "  stop(",
-    "    \"Install ProteoScopeR 0.2.4 or newer before running this script.\",",
+    "    \"Install ProteoScopeR 1.0.0 or newer before running this script.\",",
     "    call. = FALSE",
     "  )",
     "}",
     "",
     "state <- readRDS(bundle_file(\"ProteoScopeR_analysis_state.rds\"))",
+    "recorded <- utils::read.csv(bundle_file(\"package_versions.csv\"), stringsAsFactors = FALSE)",
+    "expected <- recorded$version[match(\"ProteoScopeR\", recorded$package)]",
+    "if (length(expected) != 1L || is.na(expected) || as.character(utils::packageVersion(\"ProteoScopeR\")) != expected)",
+    "  stop(\"ProteoScopeR version differs from this bundle. Use the recorded version; old minprob outputs must not be silently recomputed with canonical MinProb.\")",
     "data <- state$data",
     "design <- state$design",
     "stopifnot(inherits(data, \"ProteoScopeData\"))",
@@ -166,7 +170,8 @@ ps_reproduction_script <- function(data,
       ps_deparse_one(missing_method),
       ", seed = ",
       missing_seed,
-      "L"
+      "L, minprob_q = ", ps_deparse_one(missing$minprob_q %||% attr(missing$selected_matrix, "imputation_parameters")$q %||% 0.01),
+      ", minprob_tune_sigma = ", ps_deparse_one(missing$minprob_tune_sigma %||% attr(missing$selected_matrix, "imputation_parameters")$tune.sigma %||% 1)
     ),
     ")",
     "",
@@ -233,7 +238,18 @@ ps_reproduction_script <- function(data,
     "      bundle_file(\"reproduced_engine_messages.csv\"),",
     "      row.names = FALSE",
     "    )",
+    "    stop(\"One or more engines failed; see reproduced_engine_messages.csv.\")",
     "  }",
+    "  if (!setequal(unique(result$results$engine), engines)) stop(\"Reproduced results are missing an approved engine.\")",
+    "  expected_results <- state$differential$result$results",
+    "  key <- function(x) paste(x$engine, x$contrast, x$feature_id, sep = \"::\")",
+    "  if (anyDuplicated(key(result$results)) || !setequal(key(result$results), key(expected_results))) stop(\"Result keys differ from the saved analysis.\")",
+    "  actual <- result$results[match(key(expected_results), key(result$results)), , drop = FALSE]",
+    "  for (field in c(\"estimate\", \"p_value\", \"adj_p_value\")) {",
+    "    if (!isTRUE(all.equal(actual[[field]], expected_results[[field]], tolerance = 1e-7, check.attributes = FALSE)))",
+    "      stop(paste(\"Reproduced field differs beyond tolerance 1e-7:\", field))",
+    "  }",
+    "  message(\"Result keys and numerical results agree with the saved analysis (tolerance 1e-7).\")",
     "}",
     "utils::capture.output(",
     "  utils::sessionInfo(),",
@@ -362,7 +378,7 @@ ps_bundle_readme <- function() {
     "==========================================",
     "",
     "1. Unzip the complete archive into one directory.",
-    "2. Install ProteoScopeR version 0.2.4 or newer.",
+    "2. Install ProteoScopeR version 1.0.0 or newer.",
     "3. Verify the archive: Rscript verify_checksums.R",
     "4. Re-run the analysis: Rscript reproduce_analysis.R",
     "5. Optional HTML report: Rscript render_report.R",
@@ -958,7 +974,7 @@ export_analysis_bundle <- function(data,
 
   parameters <- list(
     generated = format(Sys.time(), tz = "UTC", usetz = TRUE),
-    package_version = "0.2.4",
+    package_version = "1.0.0",
     display_digits = ps_display_digits(display_digits),
     input_source = data$source,
     design = list(
@@ -990,7 +1006,8 @@ export_analysis_bundle <- function(data,
     missing_data = list(
       selected_method = missing$selected_method %||% "none",
       group_var = missing$group_var %||% NULL,
-      seed = missing$seed %||% 1701L
+      seed = missing$seed %||% 1701L,
+      imputation_parameters = attr(missing$selected_matrix, "imputation_parameters")
     ),
     differential = list(
       engines = differential$engines %||% character(),

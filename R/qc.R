@@ -1,12 +1,12 @@
 # =============================================================================
 # File: qc.R
 # Project: ProteoScopeR
-# Version: 0.2.4
-# Date: 2026-09-08
+# Version: 1.0.0
+# Date: 2026-09-10
 # Author: Benbo Gao <gaobenbo@gmail.com>
 # Organization: Biomedical Research Center of Sir Run Run Shaw Hospital,
 #   Zhejiang University School of Medicine, Hangzhou 310016
-# Copyright (c) 2026 Benbo Gao. All rights reserved.
+# Copyright (c) 2026 Benbo Gao. Licensed under the MIT License.
 # Purpose: Quality-control metrics, filtering logic, and visualizations.
 # =============================================================================
 
@@ -445,7 +445,7 @@ ps_plot_missing_heatmap <- function(matrix, max_features = 180L) {
     )
 }
 
-ps_plot_matrix_heatmap <- function(matrix, title, limits = NULL) {
+ps_plot_matrix_heatmap <- function(matrix, title, limits = NULL, midpoint = NULL) {
   grid <- expand.grid(
     row = factor(rownames(matrix), levels = rev(rownames(matrix))),
     column = factor(colnames(matrix), levels = colnames(matrix)),
@@ -457,8 +457,9 @@ ps_plot_matrix_heatmap <- function(matrix, title, limits = NULL) {
     ggplot2::geom_tile() +
     ggplot2::scale_fill_gradient2(
       low = "#3B4CC0", mid = "white", high = "#B40426",
-      midpoint = if (grepl("correlation", title, ignore.case = TRUE)) 0 else
-        stats::median(grid$value, na.rm = TRUE), limits = limits
+      midpoint = midpoint %||% if (!is.null(limits) && limits[1L] < 0 && limits[2L] > 0) 0 else
+        stats::median(grid$value, na.rm = TRUE), limits = limits,
+      na.value = "#BDBDBD"
     ) +
     ggplot2::labs(x = NULL, y = NULL, fill = "Value", title = title) +
     ggplot2::theme_minimal(base_size = 11) +

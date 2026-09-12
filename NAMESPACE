@@ -1,4 +1,4 @@
-# Generated for ProteoScopeR 0.2.4. Do not edit by hand without updating roxygen documentation.
+# Generated for ProteoScopeR 1.0.0. Do not edit by hand without updating roxygen documentation.
 
 S3method(print,ProteoScopeData)
 

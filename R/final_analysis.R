@@ -1,12 +1,12 @@
 # =============================================================================
 # File: final_analysis.R
 # Project: ProteoScopeR
-# Version: 0.2.4
-# Date: 2026-09-08
+# Version: 1.0.0
+# Date: 2026-09-10
 # Author: Benbo Gao <gaobenbo@gmail.com>
 # Organization: Biomedical Research Center of Sir Run Run Shaw Hospital,
 #   Zhejiang University School of Medicine, Hangzhou 310016
-# Copyright (c) 2026 Benbo Gao. All rights reserved.
+# Copyright (c) 2026 Benbo Gao. Licensed under the MIT License.
 # Purpose: Execute approved workflows and preserve verified export snapshots.
 # =============================================================================
 
@@ -108,8 +108,15 @@ run_final_analysis <- function(data, final_config, workers = NULL) {
   missing <- list(selected_method = ps_scalar_character(final_config$missing_data$selected_method),
                   seed = base::as.integer(final_config$missing_data$random_seed),
                   no_imputation_matrix = normalization$selected_matrix)
+  if (identical(missing$selected_method, "minprob") &&
+      !identical(final_config$missing_data$minprob_implementation, "imputeLCMD::impute.MinProb")) {
+    stop("This configuration does not identify canonical MinProb. Rerun missing-data handling in v1.0.0 and approve a new configuration; historical results cannot be silently replayed with a different imputer.", call. = FALSE)
+  }
+  missing$minprob_q <- final_config$missing_data$minprob_q %||% 0.01
+  missing$minprob_tune_sigma <- final_config$missing_data$minprob_tune_sigma %||% 1
   missing$selected_matrix <- impute_proteomics(normalization$selected_matrix,
-    method = missing$selected_method, seed = missing$seed)
+    method = missing$selected_method, seed = missing$seed,
+    minprob_q = missing$minprob_q, minprob_tune_sigma = missing$minprob_tune_sigma)
   if (base::nrow(missing$selected_matrix) < 2L) base::stop("Fewer than two features remain after missing-data handling.", call. = FALSE)
   result <- run_differential(missing$selected_matrix, design, design$contrasts, engines,
     fdr = final_config$differential$fdr_threshold,

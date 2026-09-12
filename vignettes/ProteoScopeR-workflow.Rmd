@@ -1,7 +1,7 @@
 ---
 title: "ProteoScopeR End-to-End Workflow"
 author: "Benbo Gao"
-date: "2026-09-08"
+date: "2026-09-10"
 output: rmarkdown::html_vignette
 vignette: >
   %\VignetteIndexEntry{ProteoScopeR End-to-End Workflow}
@@ -134,9 +134,9 @@ package versions, and reproduction scripts.
 
 The MSstats differential engine remains supported. The older MSstatsConvert
 import API was intentionally removed in version 0.2.1 and is not included in
-version 0.2.3.
+version 1.0.0.
 
-# Exportable method comparison figures (v0.2.4)
+# Exportable method comparison figures (v1.0.0)
 
 The new figure functions use the same saved method comparisons as the Shiny
 views. The differential comparison is restricted to one contrast and uses the
@@ -163,3 +163,21 @@ case-study source folder includes a script for the three manuscript figures.
 # Approved final analysis
 
 In the AI workflow module, lock the reviewed choices and click **Run approved analysis** before exporting Pass 2. This recalculates the approved workflow from the imported assay. Final exports verify an execution receipt; screening results cannot stand in for an approved run. Reproducible downloads then use the same completed analysis. Logs are saved under `log/`, with filenames beginning `dataProcess_log_` or `groupComparison_log_`.
+
+
+## Real-data evidence and version migration
+
+The September 10, 2026 manuscript evidence is distributed separately from the
+source package. It records a group-only v0.2.4 analysis, not a v1.0.0 MinProb
+re-fit. See `case-study/README.md` in the source repository for verification
+and the explicit canonical-MinProb reanalysis command. The software license
+is MIT; release permissions for clinical data must be assessed separately.
+
+In v1.0.0 `impute_proteomics(x, "minprob")` delegates to
+`imputeLCMD::impute.MinProb(x, q = 0.01, tune.sigma = 1)` with seed 1701.
+Its output differs from the pre-1.0.0 custom Gaussian option. Existing
+imputed results and locked configurations must not be relabeled as v1.0.0.
+
+AI review uses manual file exchange. Both AI exports default to pseudonymization
+and metadata minimization, not anonymization. Inspect all content before transfer.
+Record rationale for changed decisions and flagged samples before locking.

@@ -1,0 +1,9 @@
+.git
+.github
+.Rproj.user
+.Rhistory
+validation
+log
+*.zip
+*.tar.gz
+*.Rcheck

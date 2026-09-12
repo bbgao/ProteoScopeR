@@ -1,52 +1,38 @@
-# Experimental aqueous humor case study
+# Manuscript case study
 
-This folder contains the real experimental inputs and recalculated results used
-in the revised Technical Note. It is a workflow case study, not a benchmark
-against known concentrations or a comparison with the published study's results.
+The manuscript v6 uses the September 10, 2026 group-only analysis:
+69 samples, 3,667 imported protein groups, 3,662 retained groups, cyclic loess
+normalization, five engines and three contrasts. The accompanying evidence
+archive contains the exact native analysis bundle, review package, recommendation,
+configuration, plots and verification script.
 
-## Inputs and results
+Those results were generated with **ProteoScopeR v0.2.4**. Its `minprob` was a
+custom sample-wise Gaussian imputer (shift 1.8, width 0.3; seed 1701), used by
+limma and the linear model. proDA, MSstats and msqrob2 used the normalized
+incomplete matrix. The formula is `~ 0 + group` throughout; age and sex are not
+included. MSstats is a protein-level adapter, not a precursor-level benchmark.
 
-`input/` contains the supplied DIA-NN protein-group and precursor matrices,
-original sample metadata, and the native ProteoScopeData object from September 4.
-The native object preserves the exact sample annotations used to approve this
-analysis. The inputs contain 3,667 protein groups, 24,632 precursor features,
-and 69 samples. Their recorded MD5 checksums match the supplied files.
+Do not replay the historical MinProb configuration under v1.0.0 or replace its
+version field. Version 1.0.0 uses canonical `imputeLCMD::impute.MinProb`.
+`reanalyze_v1.0.0.R` performs an explicitly **new** analysis with that algorithm:
 
-`results/` contains the recalculated proDA and limma results, annotations, counts,
-input and final QC, approved configuration, execution receipt, decision audit,
-and session information. Both engines received the median-normalized protein
-matrix without imputation. Selection required BH-adjusted P < 0.05 and absolute
-log2 fold change >= 0.5, separately by engine and contrast.
-
-| Contrast | proDA selected | limma selected | Shared |
-| --- | ---: | ---: | ---: |
-| nAMD-Ctrl | 13 | 15 | 13 |
-| pmCNV-PM | 0 | 0 | 0 |
-| nAMD-pmCNV | 32 | 61 | 32 |
-
-The original 33 sample decisions are historical records. Corrected input QC
-flags four samples; three remain flagged after median normalization. All 69
-samples were retained. Limma has non-estimable entries in one nAMD-Ctrl row and
-three pmCNV-PM rows; these entries are not significant. proDA returns finite
-P values for all 3,667 features in each contrast.
-
-## Reproduce
-
-Install ProteoScopeR 0.2.3, proDA and limma, then run:
-
-```sh
-Rscript case-study/reproduce_case_study.R
+```bash
+Rscript case-study/reanalyze_v1.0.0.R /path/to/extracted/analysis_bundle /path/to/new_output
 ```
 
-An optional first argument chooses another output directory. The script reads
-the original native data and the approved configuration, fits both engines,
-and writes a new execution receipt and reproducibility bundle. The supplied
-`results/` directory is preserved. Package versions and numerical libraries
-can produce small floating-point differences; compare estimates, uncertainty
-and selection counts rather than expecting cross-platform byte identity.
+It requires the native `ProteoScopeData.rds`, all five engines and normalization
+dependencies. The output directory must be new. The script fits the group-only
+design, reruns all six normalization and seven missing-data screens, records
+canonical imputation parameters, reruns all five engines, and exports a fresh
+configuration/receipt. No historical count is asserted as a canonical result.
 
-To exercise the Shiny input module, select **DIA → DIA-NN** and provide
-`input/pg_matrix.tsv`, `input/pr_matrix.tsv`, and `input/metafile.csv`. Verify
-the metadata and group-only design before reviewing and running the analysis.
-The case-study files accompany the source ZIP and are excluded from R package
-installation by `.Rbuildignore`.
+To recover the printed manuscript's numbers without refitting, run the separate
+evidence archive's `verify_manuscript.py`. It checks file hashes and matrix
+alignment, recomputes finite-testable selections and overlaps, independently
+checks the exported linear-model results, and renders Figures 2–5. It does not
+claim to rerun the R statistical engines or canonical imputation.
+
+Clinical inputs are intentionally separate from the source release. They are
+not placed under the software MIT license by implication. Before making the
+repository public, confirm data-release permission, a durable data accession,
+the exact source tag and the completed R/Docker validation logs.

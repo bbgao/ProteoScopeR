@@ -1,12 +1,12 @@
 # =============================================================================
 # File: mod_differential.R
 # Project: ProteoScopeR
-# Version: 0.2.4
-# Date: 2026-09-08
+# Version: 1.0.0
+# Date: 2026-09-10
 # Author: Benbo Gao <gaobenbo@gmail.com>
 # Organization: Biomedical Research Center of Sir Run Run Shaw Hospital,
 #   Zhejiang University School of Medicine, Hangzhou 310016
-# Copyright (c) 2026 Benbo Gao. All rights reserved.
+# Copyright (c) 2026 Benbo Gao. Licensed under the MIT License.
 # Purpose: Shiny module for parallel differential analysis and result review.
 # =============================================================================
 
@@ -412,7 +412,7 @@ mod_differential_server <- function(id, rv) {
     output$comparison_inputs <- DT::renderDT({
       inputs <- differential_comparison()$input_matrices
       shiny::validate(shiny::need(!is.null(inputs),
-        "Matrix provenance is unavailable in this older result. Rerun differential analysis with v0.2.4."))
+        "Matrix provenance is unavailable in this older result. Rerun differential analysis with v1.0.0."))
       inputs <- inputs[inputs$engine %in% input$comparison_engines, , drop = FALSE]
       display_table(inputs, rownames = FALSE, options = list(scrollX = TRUE, dom = "t"))
     })

@@ -1,0 +1,14 @@
+{
+  "schema_version": "1.0",
+  "recommendations": {
+    "normalization_method": "none",
+    "normalization_evidence": "Template only.",
+    "missing_data_method": "none",
+    "missing_data_evidence": "Template only.",
+    "differential_engines": "linear_model",
+    "differential_evidence": "This scalar is deliberately invalid; use an array."
+  },
+  "flagged_samples": [],
+  "warnings": [],
+  "unresolved_questions": []
+}

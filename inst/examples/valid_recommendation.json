@@ -1,0 +1,14 @@
+{
+  "schema_version": "1.0",
+  "recommendations": {
+    "normalization_method": "none",
+    "normalization_evidence": "Template only: cite observed normalization metrics from this run.",
+    "missing_data_method": "none",
+    "missing_data_evidence": "Template only: document observed missingness and model assumptions.",
+    "differential_engines": ["linear_model"],
+    "differential_evidence": "Template only: verify design estimability and specify sensitivity analyses."
+  },
+  "flagged_samples": [],
+  "warnings": ["This is a format example, not an AI evaluation."],
+  "unresolved_questions": []
+}

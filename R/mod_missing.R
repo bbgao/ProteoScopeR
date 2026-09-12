@@ -1,12 +1,12 @@
 # =============================================================================
 # File: mod_missing.R
 # Project: ProteoScopeR
-# Version: 0.2.4
-# Date: 2026-09-08
+# Version: 1.0.0
+# Date: 2026-09-10
 # Author: Benbo Gao <gaobenbo@gmail.com>
 # Organization: Biomedical Research Center of Sir Run Run Shaw Hospital,
 #   Zhejiang University School of Medicine, Hangzhou 310016
-# Copyright (c) 2026 Benbo Gao. All rights reserved.
+# Copyright (c) 2026 Benbo Gao. Licensed under the MIT License.
 # Purpose: Shiny module for missing-data diagnosis and sensitivity analysis.
 # =============================================================================
 
@@ -15,7 +15,7 @@ mod_missing_ui <- function(id) {
   method_choices <- c(
     "No imputation" = "none",
     "Complete case" = "complete_case",
-    "MinProb / left-censored" = "minprob",
+    "MinProb (imputeLCMD)" = "minprob",
     "KNN" = "knn",
     "Random forest (missForest)" = "missforest",
     "QRILC" = "qrilc",
@@ -571,7 +571,7 @@ mod_missing_server <- function(id, rv) {
       ps_plot_matrix_heatmap(
         correlation,
         "Log2 fold-change agreement",
-        limits = c(-1, 1)
+        limits = c(-1, 1), midpoint = 0
       )
     })
 

@@ -1,12 +1,12 @@
 # =============================================================================
 # File: app.R
 # Project: ProteoScopeR
-# Version: 0.2.4
-# Date: 2026-09-08
+# Version: 1.0.0
+# Date: 2026-09-10
 # Author: Benbo Gao <gaobenbo@gmail.com>
 # Organization: Biomedical Research Center of Sir Run Run Shaw Hospital,
 #   Zhejiang University School of Medicine, Hangzhou 310016
-# Copyright (c) 2026 Benbo Gao. All rights reserved.
+# Copyright (c) 2026 Benbo Gao. Licensed under the MIT License.
 # Purpose: Top-level Shiny application UI, server, and launcher.
 # =============================================================================
 
@@ -17,10 +17,13 @@ app_about_ui <- function() {
       bslib::card_header("Scientific position"),
       shiny::p(
         "ProteoScopeR is a format-flexible and statistically transparent platform for quantitative proteomics.",
-        paste(
-          "Version 0.2.4 adds exportable side-by-side method comparison figures,",
-          "preserves the executed analysis state, and stores analysis logs in the log directory."
-        )
+        "A companion package to xOmicsShiny for preprocessing and statistical analysis."
+      ),
+      shiny::p(shiny::strong(paste0("Version v", ps_proteoscope_version()))),
+      shiny::p("Author and maintainer: Benbo Gao", " <gaobenbo@gmail.com>"),
+      shiny::p(shiny::a("MIT License", href = "https://opensource.org/license/mit", target = "_blank")),
+      shiny::p(
+        "Canonical MinProb uses imputeLCMD::impute.MinProb. Record exact package versions with each analysis."
       ),
       shiny::tags$ul(
         shiny::tags$li("No automatic 'best normalization' claim from a single score."),

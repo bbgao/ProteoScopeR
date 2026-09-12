@@ -1,12 +1,12 @@
 # =============================================================================
 # File: missing.R
 # Project: ProteoScopeR
-# Version: 0.2.4
-# Date: 2026-09-08
+# Version: 1.0.0
+# Date: 2026-09-10
 # Author: Benbo Gao <gaobenbo@gmail.com>
 # Organization: Biomedical Research Center of Sir Run Run Shaw Hospital,
 #   Zhejiang University School of Medicine, Hangzhou 310016
-# Copyright (c) 2026 Benbo Gao. All rights reserved.
+# Copyright (c) 2026 Benbo Gao. Licensed under the MIT License.
 # Purpose: Missingness diagnostics, imputation, sensitivity, and visualizations.
 # =============================================================================
 
@@ -237,20 +237,39 @@ diagnose_missingness <- function(matrix, sample_data, group_var = "group") {
   )
 }
 
-ps_impute_minprob <- function(matrix, shift = 1.8, width = 0.3, seed = 1701L) {
-  set.seed(seed)
-  out <- matrix
-  for (column in seq_len(ncol(out))) {
-    observed <- out[is.finite(out[, column]), column]
-    if (length(observed) < 2L) next
-    location <- mean(observed) - shift * stats::sd(observed)
-    scale <- width * stats::sd(observed)
-    if (!is.finite(scale) || scale <= 0) scale <- 0.1
-    missing <- which(!is.finite(out[, column]))
-    if (length(missing) > 0L) {
-      out[missing, column] <- stats::rnorm(length(missing), location, scale)
-    }
+# The canonical implementation is deliberately delegated to imputeLCMD.
+# There is no Gaussian substitute if the optional package cannot be loaded.
+ps_impute_minprob <- function(matrix, q = 0.01, tune.sigma = 1, seed = 1701L) {
+  ps_require("imputeLCMD", "canonical MinProb imputation")
+  if (!is.numeric(q) || length(q) != 1L || !is.finite(q) || q <= 0 || q >= 1) {
+    stop("minprob_q must be a finite number strictly between 0 and 1.", call. = FALSE)
   }
+  if (!is.numeric(tune.sigma) || length(tune.sigma) != 1L ||
+      !is.finite(tune.sigma) || tune.sigma <= 0) {
+    stop("minprob_tune_sigma must be a finite positive number.", call. = FALSE)
+  }
+  if (!is.numeric(seed) || length(seed) != 1L || !is.finite(seed) ||
+      seed < 0 || seed > .Machine$integer.max || seed != floor(seed)) {
+    stop("seed must be one non-negative integer.", call. = FALSE)
+  }
+  matrix[!is.finite(matrix)] <- NA_real_
+  if (!anyNA(matrix)) return(matrix)
+  if (any(colSums(!is.na(matrix)) < 2L)) {
+    stop("MinProb needs at least two observed values in every sample; review empty or sparse samples.", call. = FALSE)
+  }
+  had_seed <- exists(".Random.seed", envir = .GlobalEnv, inherits = FALSE)
+  if (had_seed) old_seed <- get(".Random.seed", envir = .GlobalEnv)
+  on.exit({
+    if (had_seed) assign(".Random.seed", old_seed, envir = .GlobalEnv)
+    else if (exists(".Random.seed", envir = .GlobalEnv, inherits = FALSE))
+      rm(".Random.seed", envir = .GlobalEnv)
+  }, add = TRUE)
+  set.seed(as.integer(seed))
+  out <- imputeLCMD::impute.MinProb(matrix, q = q, tune.sigma = tune.sigma)
+  if (!is.matrix(out) || !identical(dim(out), dim(matrix)) || any(!is.finite(out))) {
+    stop("imputeLCMD::impute.MinProb did not return a complete finite matrix; review the input and missingness.", call. = FALSE)
+  }
+  dimnames(out) <- dimnames(matrix)
   out
 }
 
@@ -298,8 +317,9 @@ ps_impute_knn_fallback <- function(matrix, k = 10L, max_candidates = 700L) {
 #' @param method Missing-data method.
 #' @param seed Random seed for stochastic methods.
 #' @param k Number of neighbours for KNN.
-#' @param minprob_shift MinProb down-shift in standard deviations.
-#' @param minprob_width MinProb width multiplier.
+#' @param minprob_shift,minprob_width Retired legacy Gaussian parameters. Supplying either raises an error.
+#' @param minprob_q Sample quantile for canonical MinProb (default 0.01).
+#' @param minprob_tune_sigma Standard-deviation multiplier for canonical MinProb (default 1).
 #' @return Matrix with method attributes. No-imputation methods return the input.
 #' @export
 impute_proteomics <- function(matrix,
@@ -309,17 +329,23 @@ impute_proteomics <- function(matrix,
                               ),
                               seed = 1701L,
                               k = 10L,
-                              minprob_shift = 1.8,
-                              minprob_width = 0.3) {
+                              minprob_shift = NULL,
+                              minprob_width = NULL,
+                              minprob_q = 0.01,
+                              minprob_tune_sigma = 1) {
   method <- match.arg(method)
+  if (!is.null(minprob_shift) || !is.null(minprob_width)) {
+    stop("Legacy Gaussian shift/width parameters are not canonical MinProb parameters. Use minprob_q and minprob_tune_sigma and rerun the analysis.", call. = FALSE)
+  }
   matrix <- as.matrix(matrix)
+  if (!is.numeric(matrix)) stop("The assay must be a numeric matrix.", call. = FALSE)
   out <- switch(
     method,
     none = matrix,
     proda_no_imputation = matrix,
     complete_case = matrix[rowSums(!is.finite(matrix)) == 0L, , drop = FALSE],
     minprob = ps_impute_minprob(
-      matrix, shift = minprob_shift, width = minprob_width, seed = seed
+      matrix, q = minprob_q, tune.sigma = minprob_tune_sigma, seed = seed
     ),
     knn = {
       if (requireNamespace("impute", quietly = TRUE)) {
@@ -343,12 +369,18 @@ impute_proteomics <- function(matrix,
   )
   dimnames(out) <- list(rownames(out), colnames(matrix))
   attr(out, "missing_method") <- method
+  if (identical(method, "minprob")) {
+    attr(out, "imputation_parameters") <- list(
+      implementation = "imputeLCMD::impute.MinProb", q = minprob_q,
+      tune.sigma = minprob_tune_sigma, seed = as.integer(seed),
+      package_version = as.character(utils::packageVersion("imputeLCMD")))
+  }
   attr(out, "missing_note") <- switch(
     method,
     none = "No values were filled.",
     proda_no_imputation = "No values were filled; use the proDA engine for dropout-aware inference.",
     complete_case = "Only features observed in every sample were retained.",
-    minprob = "Missing entries were sampled from a down-shifted low-intensity distribution.",
+    minprob = "Canonical imputeLCMD::impute.MinProb; sample quantile and tune.sigma recorded in imputation_parameters.",
     knn = "Missing entries were predicted from neighbouring feature profiles.",
     missforest = "Missing entries were predicted by missForest.",
     qrilc = "Missing entries were sampled using QRILC."

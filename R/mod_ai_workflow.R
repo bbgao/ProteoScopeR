@@ -1,12 +1,12 @@
 # =============================================================================
 # File: mod_ai_workflow.R
 # Project: ProteoScopeR
-# Version: 0.2.4
-# Date: 2026-09-08
+# Version: 1.0.0
+# Date: 2026-09-10
 # Author: Benbo Gao <gaobenbo@gmail.com>
 # Organization: Biomedical Research Center of Sir Run Run Shaw Hospital,
 #   Zhejiang University School of Medicine, Hangzhou 310016
-# Copyright (c) 2026 Benbo Gao. All rights reserved.
+# Copyright (c) 2026 Benbo Gao. Licensed under the MIT License.
 # Purpose: Shiny module for controlled AI review and scientist approval.
 # =============================================================================
 
@@ -85,7 +85,7 @@ ps_ai_decision_card <- function(ns, row, index, candidates = list()) {
 
   evidence <- as.character(row$evidence[1L])
   if (!nzchar(trimws(evidence))) evidence <- "No supporting evidence was supplied."
-  confidence <- "not specified"
+  confidence <- ps_scalar_character(row$ai_confidence[1L], "not specified")
   shiny::tags$div(
     class = "card mb-3",
     shiny::tags$div(
@@ -111,6 +111,9 @@ ps_ai_decision_card <- function(ns, row, index, candidates = list()) {
         )
       ),
       final_control,
+      shiny::textAreaInput(ns(paste0("decision_rationale_", index)),
+        "Scientist rationale (required for changes and flagged samples)",
+        value = ps_scalar_character(row$scientist_rationale[1L]), rows = 2L),
       shiny::tags$details(
         shiny::tags$summary(paste("Show AI evidence; confidence:", confidence)),
         shiny::tags$p(class = "mt-2", evidence)
@@ -157,14 +160,8 @@ ps_ai_rows_from_response <- function(response, rv) {
         decision = paste0("sample:", ps_scalar_character(flag$sample_id)),
         pass1_value = "retain",
         ai_recommendation = ps_scalar_character(flag$action, "investigate"),
-        final_value = if (identical(
-          ps_scalar_character(flag$action, "investigate"),
-          "exclude"
-        )) "exclude" else "retain",
-        status = if (identical(
-          ps_scalar_character(flag$action, "investigate"),
-          "exclude"
-        )) "accepted" else "retained",
+        final_value = "retain",
+        status = "retained",
         evidence = paste(ps_character_vector(flag$evidence), collapse = "; "),
         ai_confidence = ps_scalar_character(flag$confidence),
         scientist_rationale = "",
@@ -204,7 +201,9 @@ ps_ai_collect_decisions <- function(input, decisions) {
     } else {
       "modified"
     }
-    out$scientist_rationale[i] <- ""
+    out$scientist_rationale[i] <- ps_scalar_character(
+      input[[paste0("decision_rationale_", i)]],
+      ps_scalar_character(out$scientist_rationale[i]))
   }
   out
 }
@@ -225,6 +224,10 @@ ps_validate_scientist_decisions <- function(decisions) {
     final_value <- as.character(decisions$final_value[i])
     ai_value <- as.character(decisions$ai_recommendation[i])
     label <- ps_ai_decision_label(decision)
+    if ((startsWith(decision, "sample:") || status %in% c("modified", "rejected")) &&
+        !nzchar(ps_scalar_character(decisions$scientist_rationale[i]))) {
+      errors <- c(errors, paste0(label, ": enter the scientist's reason for this decision."))
+    }
 
     if (status %notin% allowed_status) {
       errors <- c(errors, paste0(label, ": invalid decision status."))
@@ -313,7 +316,8 @@ mod_ai_workflow_ui <- function(id) {
         c("Compact" = "compact", "Standard" = "standard", "Full" = "full"),
         "standard"
       ),
-      shiny::checkboxInput(ns("redact"), "Redact sample labels", FALSE),
+      shiny::checkboxInput(ns("redact"), "Pseudonymize sample labels and minimize metadata", TRUE),
+      shiny::helpText("Both AI exports use this setting. Review every file before external transfer: group labels, selected covariates, quantitative values and free text can still be sensitive. This is not anonymization."),
       shiny::downloadButton(ns("review_package"), "Export Pass 1 AI package"),
       shiny::hr(),
       shiny::fileInput(
@@ -457,7 +461,7 @@ mod_ai_workflow_server <- function(id, rv) {
     })
 
     output$download_config <- shiny::downloadHandler(
-      filename = function() "proteoscope_config_v0.2.4.yaml",
+      filename = function() "proteoscope_config_v1.0.0.yaml",
       content = function(file) {
         shiny::req(rv$data)
         export_proteoscope_config(staged() %||% current_config(), file)
@@ -501,7 +505,7 @@ mod_ai_workflow_server <- function(id, rv) {
         return(invisible(FALSE))
       }
       response <- tryCatch(
-        import_ai_recommendations(input$ai_response$datapath, rv$data),
+        import_ai_recommendations(input$ai_response$datapath, rv$data, current_config()),
         error = function(error) error
       )
       if (inherits(response, "error")) {
@@ -521,6 +525,8 @@ mod_ai_workflow_server <- function(id, rv) {
         )
         return(invisible(FALSE))
       }
+      if (length(check$warnings)) shiny::showNotification(
+        paste(check$warnings, collapse = "\n"), type = "warning", duration = NULL)
       ai(response)
       decisions(ps_ai_rows_from_response(response, rv))
       approval_check(NULL)
@@ -563,7 +569,7 @@ mod_ai_workflow_server <- function(id, rv) {
         shiny::tags$br(),
         paste(
           "Scientist-selected values default to the AI recommendations.",
-          "Change any value you do not agree with; the audit status is recorded automatically."
+          "Change any value you do not agree with and record your reason. Flagged samples default to retention; exclusions require an explicit scientist decision."
         )
       )
     })
@@ -696,6 +702,11 @@ mod_ai_workflow_server <- function(id, rv) {
         return()
       }
 
+      provenance <- ai()$model_provenance %||% list()
+      for (field in c("provider", "model", "version", "generated_at", "settings")) {
+        updated[[paste0("ai_", field)]] <- ps_scalar_character(provenance[[field]], "not recorded")
+      }
+      updated$ai_review_id <- ps_scalar_character(ai()$review_id, "not recorded")
       updated$decided_at <- format(Sys.time(), tz = "UTC", usetz = TRUE)
       final <- tryCatch(
         lock_final_config(staged() %||% current_config(), updated),
@@ -768,7 +779,8 @@ mod_ai_workflow_server <- function(id, rv) {
           stop("Run the approved analysis for the current data before exporting.", call. = FALSE)
         }
         export_ai_interpretation_package(
-          rv$data, rv$ai_workflow$final_config, state$differential, file
+          rv$data, rv$ai_workflow$final_config, state$differential, file,
+          redact_sample_labels = isTRUE(input$redact)
         )
         rv$ai_workflow$state <- "final_interpretation_package_exported"
       }

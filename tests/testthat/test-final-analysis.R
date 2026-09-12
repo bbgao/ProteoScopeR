@@ -50,7 +50,7 @@ testthat::test_that('approved sample exclusion is applied before model fitting',
   cfg <- fixture$config; cfg$locked <- cfg$locked_at <- cfg$lock_checksum_md5 <- NULL
   cfg$sample_decisions <- NULL
   cfg <- ProteoScopeR::lock_final_config(cfg, data.frame(
-    decision = paste0('sample:', colnames(fixture$data$assay)[1]), final_value = 'exclude', status = 'manual'))
+    decision = paste0('sample:', colnames(fixture$data$assay)[1]), final_value = 'exclude', status = 'manual', scientist_rationale = 'Predefined exclusion in test fixture'))
   state <- ProteoScopeR::run_final_analysis(fixture$data, cfg, workers = 1L)
   testthat::expect_equal(ncol(state$data$assay), 7L)
   testthat::expect_equal(nrow(state$design$matrix), 7L)

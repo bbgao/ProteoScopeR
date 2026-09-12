@@ -1,12 +1,12 @@
 # =============================================================================
 # File: mod_import.R
 # Project: ProteoScopeR
-# Version: 0.2.4
-# Date: 2026-09-08
+# Version: 1.0.0
+# Date: 2026-09-10
 # Author: Benbo Gao <gaobenbo@gmail.com>
 # Organization: Biomedical Research Center of Sir Run Run Shaw Hospital,
 #   Zhejiang University School of Medicine, Hangzhou 310016
-# Copyright (c) 2026 Benbo Gao. All rights reserved.
+# Copyright (c) 2026 Benbo Gao. Licensed under the MIT License.
 # Purpose: Shiny module for explicit platform import and validation.
 # =============================================================================
 
@@ -320,6 +320,7 @@ mod_import_server <- function(id, rv) {
         paste0("Auxiliary status: ", auxiliary$status),
         paste0("Metadata status: ", metadata_status),
         "Platform recognition: disabled; the selected processor is used exactly as shown.",
+        "Files are checked against the selected platform contract; an incompatible selection is not silently changed.",
         sep = "\n"
       )
     })

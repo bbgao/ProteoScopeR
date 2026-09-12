@@ -1,162 +1,133 @@
-# ProteoScopeR 0.2.4
+# ProteoScopeR v1.0.0
 
-## Method comparison figures (new in v0.2.4)
+ProteoScopeR is an R package and Shiny application for preprocessing,
+method comparison and statistical analysis of quantitative proteomics data.
+It complements xOmicsShiny by preparing aligned matrices, annotations and
+results for downstream exploration. Author and maintainer: **Benbo Gao**
+(gaobenbo@gmail.com). The software is distributed under the **MIT License**.
 
-The app already computed normalization, missing-data and multi-engine sensitivity
-comparisons. Version 0.2.4 adds reusable, exportable figures showing the methods
-together:
+## Install and launch
 
-- **Normalization → Method comparison**: sample abundance distributions for all
-  successful candidates, plus within-group variability.
-- **Missing data → Imputed-value distributions**: observed vs imputed densities
-  on shared axes, with filled-value and retained-feature counts.
-- **Differential abundance → Method comparison**: side-by-side volcano plots,
-  pairwise effect scatterplots and exact significant-set intersections for one
-  contrast. Counts respond to the current adjusted-P/log2FC thresholds.
-
-Download PDF or 300-dpi PNG figures from each view. Script users can call
-`plot_normalization_comparison()`, `plot_missing_comparison()`,
-`compare_differential_methods()` and `plot_differential_comparison()`.
-See `COMPARISON_AUDIT_v0.2.4.md` for the audit, assumptions and figure guide.
-The case-study script `case-study/make_comparison_figures_v024.R` recreates the
-three figures and supporting panels, tables and provenance.
-
-ProteoScopeR is a modular R and Shiny application for transparent quantitative
-proteomics analysis. It supports explicit platform-aware import, schema and
-metadata validation, quality control, filtering, normalization, missing-data
-diagnostics, experimental-design checks, differential abundance, multi-engine
-comparison, controlled AI review, and reproducible export.
-
-## Package contents
-
-- `R/`: application modules and programmatic analysis functions.
-- `inst/app/`: installed Shiny application and visual assets.
-- `man/`: R help pages for the public API.
-- `tests/testthat/`: regression and invariant tests.
-- `vignettes/`: end-to-end workflow documentation.
-- `data-raw/`: reproducible demo-data generation script.
-- `.github/workflows/`: automated R package checks.
-
-## Install from the source directory
+R 4.2 or later is required. From the extracted `ProteoScopeR` source directory:
 
 ```r
-install.packages("remotes")
-remotes::install_local("ProteoScopeR_v0.2.4", dependencies = TRUE)
-```
-
-For Bioconductor statistical engines and data containers, run:
-
-```r
-source("ProteoScopeR_v0.2.4/install_dependencies.R")
-```
-
-## Launch the application
-
-```r
+source("install_dependencies.R")
+install.packages(".", repos = NULL, type = "source")
 ProteoScopeR::run_app()
 ```
 
-From an RStudio source checkout, open `ProteoScopeR_v0.2.4.Rproj` and run
-`app.R`.
-
-## Minimal programmatic example
+Alternatively open `ProteoScopeR.Rproj` and run `app.R`. Core functions can
+be called without launching Shiny. Optional statistical packages are needed
+only for the corresponding methods; an unavailable method is reported as an
+error, not silently replaced by another statistical engine.
 
 ```r
-data <- ProteoScopeR::simulate_proteomics_data(
-  n_proteins = 600,
-  replicates = 6,
-  seed = 1701
-)
-
-design <- ProteoScopeR::build_design(
-  sample_data = data$sample_data,
-  design_type = "independent",
-  group_var = "group"
-)
-
-contrasts <- ProteoScopeR::build_contrast_matrix(
-  "Treatment-Control",
-  design
-)
-
+data <- ProteoScopeR::simulate_proteomics_data(n_proteins = 600, replicates = 6, seed = 1701)
+design <- ProteoScopeR::build_design(data$sample_data, design_type = "independent", group_var = "group")
+contrasts <- ProteoScopeR::build_contrast_matrix("Treatment-Control", design)
 result <- ProteoScopeR::run_differential(
-  matrix = ProteoScopeR::analysis_assay(data),
-  design = design,
-  contrasts = contrasts,
-  engines = c("limma", "linear_model"),
-  workers = 2
-)
-
+  ProteoScopeR::analysis_assay(data), design, contrasts,
+  engines = c("limma", "linear_model"), workers = 1L)
 result$engine_comparison
 ```
 
-## Statistical engines
+## Workflow
 
-Supported analysis engines include limma, proDA, MSstats, msqrob2, standard
-linear models, mixed-effects models, paired tests, and ANOVA/interaction tests.
-MSstats remains available as a differential-analysis engine. The retired
-MSstatsConvert import API is intentionally not included; interactive import uses
-the explicit platform pipelines introduced in version 0.2.1.
+1. Select the acquisition method and processor explicitly. Automatic platform
+   recognition is disabled; uploaded files are checked against that selection.
+2. Define the design and contrasts, inspect QC, and record filtering decisions.
+3. Compare normalization and missing-data methods on the same specified input.
+4. Compare differential workflows with explicit matrix routing and issue flags.
+5. Optionally export evidence to an external AI service. Import its structured
+   recommendation, record scientist decisions, lock and run the approved analysis.
+6. Export the native reproducibility bundle or the dedicated xOmicsShiny file.
 
-## Reproducibility principles
+The default app routing sends the selected downstream matrix to limma and
+the unmoderated linear model, but the normalized **non-imputed** matrix to
+proDA, MSstats and msqrob2. MSstats uses a protein-level adapter and does not
+implement arbitrary additional covariates. These are workflow comparisons,
+not automatically identical-input benchmarks. Engine issue flags and finite
+effect/P-value requirements remain visible in comparisons.
 
-- Design errors and unavailable optional engines are reported explicitly.
-- Outlier scores are review flags and never remove samples automatically.
-- Missingness evidence is not presented as proof of MCAR, MAR, or MNAR.
-- Missingness-aware engines can receive normalized non-imputed data.
-- Parallel execution uses sequential, PSOCK, or fork strategies according to
-  the requested worker count and operating system.
-- Export bundles retain parameters, checksums, package versions, provenance,
-  model results, and reproduction scripts.
+Comparison figures cover distributions, within-group variation, imputed-value
+densities, effect agreement, volcano plots and selected-set intersections.
+Correlation heatmaps use blue for negative, white for zero and red for positive
+values. Neither agreement nor discovery count measures statistical accuracy.
+The quick preprocessing screen uses the first two groups and is separate from
+the configured final model. The xOmicsShiny zero encoding for nonfinite values
+is a format convention, not an imputation estimate.
 
-## Author
+## MinProb migration
 
-Benbo Gao
+In v1.0.0, `method = "minprob"` calls **`imputeLCMD::impute.MinProb`** with
+`q = 0.01`, `tune.sigma = 1` and seed 1701 by default. Programmatic callers can
+set `minprob_q` and `minprob_tune_sigma`; the configuration and matrix attributes
+record the implementation and parameters. An unavailable dependency or invalid
+output is an explicit error; no custom Gaussian substitute is used.
 
-Biomedical Research Center of Sir Run Run Shaw Hospital
+The pre-1.0.0 option with the same name used a different sample-wise Gaussian
+algorithm (mean minus 1.8 SD, width 0.3 SD). Its outputs are **not canonical
+MinProb results**. Old shift/width arguments now fail with a migration message.
+Historical configurations without the canonical implementation marker cannot
+be executed as new approved MinProb analyses. Rerun missing-data handling and
+approve a new configuration. Do not simply change the historical version label.
 
-Zhejiang University School of Medicine, Hangzhou 310016
+The manuscript's September 10, 2026 case study was generated with v0.2.4.
+Its evidence is distributed separately and retains that version and algorithm
+identity. Recalculating it with v1.0.0 will produce a new analysis, not a replay
+of those historical imputed results. See `case-study/README.md`.
 
-Email: gaobenbo@gmail.com
+## AI review and privacy
 
-## Approve and run the final analysis
+There is **no integrated model API** and no automatic external transmission.
+The user chooses whether to share downloaded files. Both AI exports default to
+pseudonymized sample labels and omit unused sample metadata. This is **not
+anonymization**: selected covariates, phenotype labels, assay values and narrative
+evidence can remain sensitive. Inspect the entire archive and follow institutional
+and consent requirements before uploading it to any external service. Native
+analysis bundles retain the original data and are not privacy-filtered.
 
-In **AI workflow**, review the proposed choices, lock the configuration, then click
-**Run approved analysis**. When the run completes, export the final interpretation
-package or use **Reproducible export**. Those downloads use the completed approved
-run; the other analysis pages retain the screening comparisons.
+New recommendations include a `review_id` linking them to the reviewed configuration.
+Validation rejects wrong types, unknown fields, unsupported/run-incompatible
+methods, duplicate decisions and stale IDs. Legacy recommendations without an ID
+produce a warning and require manual provenance review. Model provenance is
+optional but explicitly recorded as missing when absent. No model identity is inferred.
+The schema and prompt are exported with every review package; `inst/examples/`
+also contains valid and invalid recommendation examples and a generation script.
+Prompts request at most three decision-relevant unresolved questions.
 
-A configuration lock records decisions; it does not itself calculate results.
-Final export rejects screening tables without a matching execution receipt.
-If the imported assay or metadata changes, start a new review and run the analysis
-again. Existing v0.2.2 final packages should be regenerated after approval.
+AI recommendations are data, never evaluated as R code. Flagged samples default
+to retention. Scientist rationale is required for every flagged-sample decision
+and every modified/rejected recommendation. The rationale, confidence and model
+metadata are retained in the audit. The lock alone does not calculate results:
+click **Run approved analysis** before final export.
 
-For scripts, use `run_final_analysis(data, final_config)` after
-`lock_final_config()`, then pass the returned `differential` state to
-`export_ai_interpretation_package()` together with the original input and lock.
-The native RDS download preserves preprocessing and results in `$analysis_state`.
+## Verification and release
 
-## Log files
-
-MSstats processing and comparison logs are saved under `log/` in the current
-working directory. Names begin with `dataProcess_log_` or `groupComparison_log_`.
-The directory is created when needed, and each call uses a unique filename.
-To select another writable directory before running the app:
+Run the checks before publishing the release:
 
 ```r
-options(ProteoScopeR.log_dir = file.path(getwd(), "log"))
-ProteoScopeR::run_app()
+source("tools/validate_release.R")
 ```
 
-The two logs included in this source ZIP are preserved records from the supplied
-September 4 analysis, with their filenames updated. They are excluded from the
-built R package and are not evidence of a v0.2.3 calculation.
+For a full source-package check use `R CMD build .`, followed by
+`R CMD check --as-cran ProteoScopeR_1.0.0.tar.gz`. The GitHub Actions workflow
+runs package checks on Windows, macOS and Linux. The Dockerfile is a build recipe,
+not a previously validated image or a complete dependency lock.
 
-## Experimental case study
+This revision has static source checks and new regression tests, but no R runtime
+was available in the editing environment. **R CMD check, the test suite and Docker
+build still require execution before the version is declared stable.** No test
+coverage percentage, runtime benchmark or all-engine re-fit is claimed.
 
-The source ZIP includes `case-study/` with the supplied DIA-NN matrices, metadata,
-native input object, recalculated proDA/limma results, and a reproduction script.
-See its README for the settings and interpretation limits. These files are
-excluded from the installed R package. The small built-in demo remains available
-for quickly exploring the interface; `inst/extdata/example_config.yaml` now
-contains a valid configuration generated for that demo.
+```bash
+docker build -t proteoscoper:1.0.0 .
+docker run --rm -p 3838:3838 proteoscoper:1.0.0
+```
+
+Source repository and issue tracker (to be made public when stable):
+[bbgao/ProteoScopeR](https://github.com/bbgao/ProteoScopeR) and
+[issues](https://github.com/bbgao/ProteoScopeR/issues). Archive the validated tag
+with a durable identifier before publication. No publication or GitHub push is
+performed by this source archive. Clinical data are separate from the software
+license and must be reviewed for release permissions.

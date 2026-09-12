@@ -5,14 +5,11 @@
 ^\.Rhistory$
 ^app\.R$
 ^CITATION\.cff$
-^CHANGELOG_v0\.2\.2\.md$
 ^data-raw$
 ^Dockerfile$
-^IMPLEMENTATION_STATUS\.md$
 ^install_dependencies\.R$
-^RELEASE_CHECKLIST\.md$
-^RESEARCH_NOTES\.md$
 ^log$
-^CHANGELOG_v0\.2\.3\.md$
-^CODE_REVIEW_v0\.2\.3\.md$
 ^case-study$
+^\.dockerignore$
+^LICENSE\.md$
+^validation$

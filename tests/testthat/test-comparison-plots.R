@@ -66,6 +66,7 @@ testthat::test_that("comparison thresholds, common sets and contrast boundaries 
 })
 
 testthat::test_that("engine input provenance preserves missingness routing and error isolation", {
+  testthat::skip_if_not_installed("imputeLCMD")
   d <- ProteoScopeR::simulate_proteomics_data(n_proteins = 40, replicates = 4)
   m <- ProteoScopeR::analysis_assay(d)
   design <- ProteoScopeR::build_design(d$sample_data)

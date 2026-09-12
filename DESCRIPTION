@@ -1,8 +1,8 @@
 Package: ProteoScopeR
 Type: Package
 Title: Transparent and Reproducible Quantitative Proteomics Analysis
-Version: 0.2.4
-Date: 2026-09-08
+Version: 1.0.0
+Date: 2026-09-10
 Authors@R: person(
     given = "Benbo",
     family = "Gao",
@@ -17,8 +17,10 @@ Description: Provides a modular Shiny application and programmatic tools for
     non-imputed matrices, and multi-engine execution can run in parallel.
     Reproducibility features include checksums, provenance events, configuration
     validation, analysis bundles, and scientist-controlled AI review workflows.
-License: file LICENSE
-Copyright: Copyright (c) 2026 Benbo Gao. All rights reserved.
+License: MIT + file LICENSE
+URL: https://github.com/bbgao/ProteoScopeR
+BugReports: https://github.com/bbgao/ProteoScopeR/issues
+Copyright: Copyright (c) 2026 Benbo Gao. Licensed under the MIT License.
 Encoding: UTF-8
 Language: en-US
 Depends:

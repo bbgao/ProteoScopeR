@@ -1,7 +1,7 @@
 FROM rocker/shiny:4.4.3
 
 LABEL org.opencontainers.image.title="ProteoScopeR"
-LABEL org.opencontainers.image.version="0.2.3"
+LABEL org.opencontainers.image.version="1.0.0"
 LABEL org.opencontainers.image.authors="Benbo Gao <gaobenbo@gmail.com>"
 
 RUN apt-get update \

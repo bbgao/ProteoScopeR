@@ -1,43 +1,23 @@
-# ProteoScopeR 0.2.4
+# ProteoScopeR 1.0.0
 
-Added exportable method-comparison figures for normalization, imputation and
-differential abundance, with shared axes, current-threshold counts and
-contrast-specific intersections. See CHANGELOG_v0.2.4.md and
-COMPARISON_AUDIT_v0.2.4.md.
+- Adopted the MIT License and consistent v1.0.0 metadata; About names Benbo Gao
+  and reports the package version.
+- Kept explicit platform selection and clarified its validation contract.
+- Fixed correlation heatmaps so white is exactly zero, blue negative, red positive.
+- Replaced the legacy `minprob` implementation with `imputeLCMD::impute.MinProb`;
+  recorded canonical parameters and prevented silent replay of legacy configurations.
+- Fixed singleton JSON arrays in recommendation schemas/examples; added strict
+  structural/run-specific validation, duplicate-flag checks and review IDs.
+- Restored scientist rationale entry/persistence and actual confidence display.
+  Flagged samples default to retention; changes and flagged decisions need a reason.
+- Added model-provenance recording and concise decision-relevant AI questions.
+- Applied export-only pseudonymization and metadata minimization to both AI stages;
+  redacted configurations are explicitly non-executable review copies.
+- Added version/result checks to generated reproduction scripts and new regression tests.
+- Consolidated release documentation; removed stale engineering notes, duplicate
+  projects and runtime logs from the release copy. Historical clinical evidence is
+  separate from the source package.
 
-# ProteoScopeR 0.2.3
-
-Approved analyses are now executed before final export. Fixed QRILC matrix extraction and near-zero QC scaling; moved renamed MSstats logs into log/. Native RDS exports preserve the analysis state. See CHANGELOG_v0.2.3.md for details.
-
-# ProteoScopeR 0.2.2
-
-## Regression recovery
-
-- Restored parallel differential-engine execution with sequential, Windows
-  PSOCK, and Unix-like fork strategies.
-- Restored engine-specific matrices so missingness-aware engines can use
-  normalized non-imputed values.
-- Corrected the realistic demo to represent independent groups with unique
-  subject identifiers.
-- Restored server-side protein selection for large result sets.
-
-## New functionality
-
-- Added a statistical-engine comparison table with unique protein counts at
-  raw p-value and adjusted p-value cutoffs of 0.05 and 0.01.
-- Added a worker control and execution-strategy reporting to Differential
-  abundance.
-- Added Help tabs to all eight workflow modules.
-- Added standardized ownership and version headers to every R source file.
-
-## Import architecture
-
-- Retained the explicit platform import pipelines from version 0.2.1.
-- Preserved the intentional removal of the MSstatsConvert import API and its
-  dependency references.
-
-## Packaging
-
-- Added complete R package metadata, namespace declarations, help pages, tests,
-  vignette, installed Shiny assets, CI configuration, Docker support, citation
-  metadata, and release documentation.
+Compatibility note: pre-1.0.0 `minprob` was a custom Gaussian imputer, not canonical
+MinProb. Historical results keep their original provenance. Validation of this
+release in R and Docker is pending; see README.
