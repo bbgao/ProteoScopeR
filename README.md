@@ -109,7 +109,7 @@ the software; it does not by itself grant rights to clinical data.
 
 ## Verification and release
 
-Before publishing a GitHub release, run:
+Run the following validation steps for a release candidate:
 
 ```r
 source("tools/validate_release.R")
@@ -124,8 +124,15 @@ docker build -t proteoscoper:1.0.0 .
 docker run --rm -p 3838:3838 proteoscoper:1.0.0
 ```
 
-Create the annotated `v1.0.0` tag and GitHub Release only after the GitHub
-Actions matrix, local package check, and Docker build have passed. See
+Record the local package-check output, test output, Docker result, and the
+cross-platform GitHub Actions results with the GitHub Release. Create the
+annotated `v1.0.0` tag and release only from the validated source revision. See
 `RELEASE_CHECKLIST.md` for the release record.
+
+## Citation
+
+Until the associated JPR paper is published, cite the software metadata in
+`CITATION.cff` or `inst/CITATION` and the tagged GitHub Release. The paper
+citation and durable archive identifier will be added here after publication.
 
 Source repository and issue tracker: <https://github.com/bbgao/ProteoScopeR>.
