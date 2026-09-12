@@ -1,5 +1,8 @@
 # ProteoScopeR v1.0.0
 
+[![R-CMD-check](https://github.com/bbgao/ProteoScopeR/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/bbgao/ProteoScopeR/actions/workflows/R-CMD-check.yaml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
 ProteoScopeR is an R package and Shiny application for preprocessing, method
 comparison, and statistical analysis of quantitative proteomics data. It
 complements xOmicsShiny by preparing aligned matrices, annotations, and results
@@ -102,6 +105,12 @@ cyclic-loess normalization, canonical MinProb for the complete-data branch, and
 five differential workflows: limma, proDA, MSstats, msqrob2, and an ordinary
 linear model. The approved configuration, scientist decision audit, execution
 receipt, and result bundle are the authoritative record for this run.
+
+The accompanying evidence package is distributed as the GitHub Release asset
+`ProteoScopeR_analysis_bundle_20260912.zip` on the
+[`v1.0.0` release page](https://github.com/bbgao/ProteoScopeR/releases/tag/v1.0.0).
+It is kept outside the installable source package so the software release and
+case-study evidence remain separately identifiable.
 
 Case-study data must be released only after confirming consent, institutional
 approval, and any repository or accession requirements. The MIT License covers

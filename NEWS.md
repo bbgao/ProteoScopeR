@@ -16,5 +16,7 @@
   export-only pseudonymization choices.
 - Adds regression tests, a release-validation script, Docker build instructions,
   and a GitHub Actions R-CMD-check workflow.
+- Renders an explicit empty state when no differential rows have finite effects
+  and adjusted P values, avoiding plot warnings during automated validation.
 - Documents the locked September 12, 2026 group-only case study and its
   reproducibility materials separately from the software package.

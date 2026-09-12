@@ -33,5 +33,7 @@ complete and recorded.
   failing Actions logs.
 - [ ] Create an annotated tag: `git tag -a v1.0.0 -m "ProteoScopeR v1.0.0"`.
 - [ ] Push the tag and create the GitHub Release from that exact tag.
-- [ ] Attach the validated source tarball and, if applicable, the Docker digest.
+- [ ] Attach the validated source tarball, the case-study evidence archive
+  `ProteoScopeR_analysis_bundle_20260912.zip`, and, if applicable, the Docker
+  digest.
 - [ ] Archive the tag with a durable DOI before citing the software release.

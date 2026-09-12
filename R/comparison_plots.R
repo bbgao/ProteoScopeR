@@ -335,6 +335,20 @@ plot_differential_comparison <- function(comparison,
   if (type == "volcano") {
     data <- comparison$results
     counts <- comparison$counts
+    if (!base::nrow(data)) {
+      return(
+        ggplot2::ggplot(
+          base::data.frame(x = 0, y = 0),
+          ggplot2::aes(x = x, y = y)
+        ) +
+          ggplot2::annotate(
+            "text", x = 0, y = 0,
+            label = "No proteins have finite effects and adjusted P values\nfor this contrast and feature scope."
+          ) +
+          ggplot2::labs(title = comparison$contrast, caption = caption) +
+          ggplot2::theme_void()
+      )
+    }
     facet_labels <- base::paste0(counts$engine, "\nTestable: ", counts$testable,
       " | shown: ", counts$included, " | selected: ", counts$selected)
     data$panel <- base::factor(data$engine, levels = counts$engine, labels = facet_labels)

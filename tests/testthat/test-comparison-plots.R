@@ -71,8 +71,8 @@ testthat::test_that("engine input provenance preserves missingness routing and e
   m <- ProteoScopeR::analysis_assay(d)
   design <- ProteoScopeR::build_design(d$sample_data)
   filled <- ProteoScopeR::impute_proteomics(m, "minprob")
-  r <- ProteoScopeR::run_differential(filled, design, "Treatment-Control",
-    engines = c("linear_model", "limma"), engine_matrices = list(limma = m), workers = 1)
+  r <- suppressWarnings(ProteoScopeR::run_differential(filled, design, "Treatment-Control",
+    engines = c("linear_model", "limma"), engine_matrices = list(limma = m), workers = 1))
   testthat::expect_equal(r$input_matrices$missing_values[r$input_matrices$engine == "linear_model"], 0L)
   if (requireNamespace("limma", quietly = TRUE)) {
     testthat::expect_equal(length(unique(r$input_matrices$matrix_md5)), 2L)
@@ -88,7 +88,7 @@ testthat::test_that("normalization comparison renders without applying a selecte
   rv <- shiny::reactiveValues(data = d, normalization = NULL, filtering = NULL,
     active_matrix = NULL, missing = NULL, differential = NULL, analysis_events = list())
   shiny::testServer(ProteoScopeR:::mod_normalization_server, args = list(rv = rv), {
-    session$flushReact()
+    suppressWarnings(session$flushReact())
     session$setInputs(methods = c("none", "median"), group_var = "group", batch_var = "",
       comparison_type = "distribution")
     session$setInputs(run_comparison = 1)
@@ -105,7 +105,7 @@ testthat::test_that("Shiny engine comparison reacts to contrast and threshold ch
   rv <- shiny::reactiveValues(data = d, design = NULL, normalization = NULL, filtering = NULL,
     active_matrix = NULL, missing = NULL, differential = list(result = list(results = rbind(r, other))))
   shiny::testServer(ProteoScopeR:::mod_differential_server, args = list(rv = rv), {
-    session$flushReact()
+    suppressWarnings(session$flushReact())
     session$setInputs(selected_contrast = "X-Y", comparison_engines = c("A", "B"),
       comparison_scope = "common_tested", comparison_type = "volcano", fdr = .05, fold_change = .5)
     testthat::expect_equal(differential_comparison()$counts$selected, c(2L, 2L))

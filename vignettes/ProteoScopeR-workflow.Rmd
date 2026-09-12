@@ -1,7 +1,7 @@
 ---
 title: "ProteoScopeR End-to-End Workflow"
 author: "Benbo Gao"
-date: "2026-09-10"
+date: "2026-09-12"
 output: rmarkdown::html_vignette
 vignette: >
   %\VignetteIndexEntry{ProteoScopeR End-to-End Workflow}
@@ -165,18 +165,19 @@ case-study source folder includes a script for the three manuscript figures.
 In the AI workflow module, lock the reviewed choices and click **Run approved analysis** before exporting Pass 2. This recalculates the approved workflow from the imported assay. Final exports verify an execution receipt; screening results cannot stand in for an approved run. Reproducible downloads then use the same completed analysis. Logs are saved under `log/`, with filenames beginning `dataProcess_log_` or `groupComparison_log_`.
 
 
-## Real-data evidence and version migration
+## Real-data evidence
 
-The September 10, 2026 manuscript evidence is distributed separately from the
-source package. It records a group-only v0.2.4 analysis, not a v1.0.0 MinProb
-re-fit. See `case-study/README.md` in the source repository for verification
-and the explicit canonical-MinProb reanalysis command. The software license
-is MIT; release permissions for clinical data must be assessed separately.
-
-In v1.0.0 `impute_proteomics(x, "minprob")` delegates to
+The September 12, 2026 manuscript analysis was run with ProteoScopeR v1.0.0
+using the locked group-only configuration described in `case-study/README.md`.
+For the complete-data branch, `impute_proteomics(x, "minprob")` delegates to
 `imputeLCMD::impute.MinProb(x, q = 0.01, tune.sigma = 1)` with seed 1701.
-Its output differs from the pre-1.0.0 custom Gaussian option. Existing
-imputed results and locked configurations must not be relabeled as v1.0.0.
+
+The accompanying archive is distributed separately as the GitHub Release asset
+`ProteoScopeR_analysis_bundle_20260912.zip`. It contains the approved
+configuration, decision audit, execution receipt, matrices, result tables,
+package versions, session information, and checksum manifest. The software
+license is MIT; authorization to release clinical data must be assessed
+separately.
 
 AI review uses manual file exchange. Both AI exports default to pseudonymization
 and metadata minimization, not anonymization. Inspect all content before transfer.
