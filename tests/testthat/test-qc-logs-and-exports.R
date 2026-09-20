@@ -15,7 +15,11 @@ testthat::test_that('log files use the log folder without an MSstats prefix', {
   b <- ProteoScopeR:::ps_msstats_log_path('groupComparison')
   c <- ProteoScopeR:::ps_msstats_log_path('dataProcess')
   testthat::expect_true(all(file.exists(c(a, b, c))))
-  testthat::expect_identical(dirname(a), normalizePath(directory))
+  # Compare canonical paths using the same separators on every platform.
+  testthat::expect_identical(
+    normalizePath(dirname(a), winslash = "/", mustWork = TRUE),
+    normalizePath(directory, winslash = "/", mustWork = TRUE)
+  )
   testthat::expect_match(basename(a), '^dataProcess_log_.*\\.log$')
   testthat::expect_match(basename(b), '^groupComparison_log_.*\\.log$')
   testthat::expect_length(unique(c(a, b, c)), 3L)

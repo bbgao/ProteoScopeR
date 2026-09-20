@@ -13,3 +13,5 @@
 ^\.dockerignore$
 ^LICENSE\.md$
 ^validation$
+^APPLY_ORDER\.md$
+^RELEASE_CHECKLIST\.md$

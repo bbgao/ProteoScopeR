@@ -57,9 +57,11 @@ result$engine_comparison
 
 The default routing sends the selected downstream matrix to limma and the
 unmoderated linear model, and the normalized **non-imputed** matrix to proDA,
-MSstats, and msqrob2. MSstats uses a protein-level adapter and does not support
-arbitrary additional covariates. These are workflow comparisons, not
-automatically identical-input benchmarks.
+MSstats, and msqrob2. For MSstats, ProteoScopeR converts protein-group abundances
+into the required input format using synthetic feature identifiers. This route
+does not represent the full precursor-level MSstats workflow and does not
+support arbitrary additional covariates. These are workflow comparisons with
+explicit differences in matrix treatment and model assumptions.
 
 Comparison figures include distributions, within-group variation, imputed-value
 densities, effect agreement, volcano plots, and selected-set intersections.
@@ -106,11 +108,14 @@ five differential workflows: limma, proDA, MSstats, msqrob2, and an ordinary
 linear model. The approved configuration, scientist decision audit, execution
 receipt, and result bundle are the authoritative record for this run.
 
-The accompanying evidence package is distributed as the GitHub Release asset
-`ProteoScopeR_analysis_bundle_20260912.zip` on the
-[`v1.0.0` release page](https://github.com/bbgao/ProteoScopeR/releases/tag/v1.0.0).
-It is kept outside the installable source package so the software release and
-case-study evidence remain separately identifiable.
+The accompanying evidence package,
+[`ProteoScopeR_analysis_bundle_v1.0.0.zip`](case-study/results/ProteoScopeR_analysis_bundle_v1.0.0.zip),
+is available under `case-study/results/`. The input files `pg_matrix.tsv`,
+`pr_matrix.tsv`, and `metafile.csv` are provided under
+[`case-study/input/`](case-study/input/). The [`case-study/`](case-study/)
+directory also contains the configuration and reanalysis script.
+The entire `case-study/` directory is excluded from the installable source
+package by `.Rbuildignore`.
 
 Case-study data must be released only after confirming consent, institutional
 approval, and any repository or accession requirements. The MIT License covers
@@ -141,7 +146,8 @@ annotated `v1.0.0` tag and release only from the validated source revision. See
 ## Citation
 
 Until the associated JPR paper is published, cite the software metadata in
-`CITATION.cff` or `inst/CITATION` and the tagged GitHub Release. The paper
-citation and durable archive identifier will be added here after publication.
+`CITATION.cff` or `inst/CITATION` and record the exact Git commit used for the
+analysis. A tagged release can be cited when available. The paper citation and
+durable archive identifier will be added here after publication.
 
 Source repository and issue tracker: <https://github.com/bbgao/ProteoScopeR>.
