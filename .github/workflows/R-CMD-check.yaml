@@ -18,9 +18,9 @@ jobs:
       matrix:
         config:
           - {os: windows-latest, r: release}
-          - {os: macos-latest, r: release}
-          - {os: ubuntu-latest, r: release}
-          - {os: ubuntu-latest, r: devel}
+          - {os: macos-latest,   r: '4.4'}   # pin to a more stable R version
+          - {os: ubuntu-latest,  r: release}
+          - {os: ubuntu-latest,  r: devel}
 
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
@@ -40,6 +40,7 @@ jobs:
         with:
           extra-packages: any::rcmdcheck
           needs: check
+          cache-version: "3"
 
       - uses: r-lib/actions/check-r-package@v2
         with:
