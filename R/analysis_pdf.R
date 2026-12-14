@@ -9,9 +9,20 @@ ps_write_analysis_pdf <- function(state, file) {
     state$filtering$filtered_matrix %||% analysis_assay(data)
   stage <- if (isTRUE(config$locked) && !is.null(state$differential$execution))
     "Scientist-approved analysis" else "Screening analysis"
-  device <- if (capabilities("cairo")) grDevices::cairo_pdf else grDevices::pdf
-  device(file, width = 8.27, height = 11.69, onefile = TRUE)
-  on.exit(grDevices::dev.off(), add = TRUE)
+  # Cairo can be compiled into R but fail to load its runtime libraries.
+  # In that case cairo_pdf() may only warn and leave the current device active.
+  previous <- grDevices::dev.cur()
+  if (isTRUE(capabilities("cairo"))) {
+    tryCatch(
+      suppressWarnings(grDevices::cairo_pdf(file, width = 8.27, height = 11.69, onefile = TRUE)),
+      error = function(e) NULL
+    )
+  }
+  if (grDevices::dev.cur() == previous) {
+    grDevices::pdf(file, width = 8.27, height = 11.69, onefile = TRUE)
+  }
+  report_device <- grDevices::dev.cur()
+  on.exit(grDevices::dev.off(report_device), add = TRUE)
 
   page <- 0L
   section <- function(title, lines) {
