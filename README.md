@@ -1,4 +1,12 @@
-# ProteoScopeR v1.0.0
+# ProteoScopeR
+
+**Latest release:** [ProteoScopeR v1.0.1](https://github.com/bbgao/ProteoScopeR/releases/tag/v1.0.1)
+
+Version 1.0.1 adds a combined analysis PDF and makes zero replacement in the
+xOmicsShiny export optional. See [NEWS.md](NEWS.md) for release notes.
+
+- Clinical aqueous humor case study: [v1.0.0](https://github.com/bbgao/ProteoScopeR/tree/v1.0.0)
+- IonStar spike-in benchmark: [v1.0.1](https://github.com/bbgao/ProteoScopeR/tree/v1.0.1)
 
 [![R-CMD-check](https://github.com/bbgao/ProteoScopeR/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/bbgao/ProteoScopeR/actions/workflows/R-CMD-check.yaml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
@@ -133,15 +141,15 @@ Then run:
 
 ```bash
 R CMD build .
-R CMD check --as-cran ProteoScopeR_1.0.0.tar.gz
-docker build -t proteoscoper:1.0.0 .
-docker run --rm -p 3838:3838 proteoscoper:1.0.0
+R CMD check --as-cran ProteoScopeR_1.0.1.tar.gz
+docker build -t proteoscoper:1.0.1 .
+docker run --rm -p 3838:3838 proteoscoper:1.0.1
 ```
 
 Record the local package-check output, test output, Docker result, and the
 cross-platform GitHub Actions results with the GitHub Release. Create the
-annotated `v1.0.0` tag and release only from the validated source revision. See
-`RELEASE_CHECKLIST.md` for the release record.
+annotated tag for the package version and publish the release from the validated
+source revision. See `RELEASE_CHECKLIST.md` for the release record.
 
 ## Citation
 
