@@ -318,6 +318,7 @@ mod_ai_workflow_ui <- function(id) {
       ),
       shiny::checkboxInput(ns("redact"), "Pseudonymize sample labels and minimize metadata", TRUE),
       shiny::helpText("Both AI exports use this setting. Review every file before external transfer: group labels, selected covariates, quantitative values and free text can still be sensitive. This is not anonymization."),
+      shiny::helpText("Analysis runs on the machine hosting Shiny. Opening a hosted app sends imported data to that server. AI downloads are created there. External AI providers receive files only when you upload them yourself. Review ZIPs can contain group labels, feature IDs, QC, covariates and, depending on export, intensities or differential results. Inspect contents before sharing. Schema checks validate structure. The scientist reviews the scientific claims."),
       shiny::downloadButton(ns("review_package"), "Export Pass 1 AI package"),
       shiny::hr(),
       shiny::fileInput(
@@ -461,7 +462,7 @@ mod_ai_workflow_server <- function(id, rv) {
     })
 
     output$download_config <- shiny::downloadHandler(
-      filename = function() "proteoscope_config_v1.0.0.yaml",
+      filename = function() paste0("proteoscope_config_v", ps_proteoscope_version(), ".yaml"),
       content = function(file) {
         shiny::req(rv$data)
         export_proteoscope_config(staged() %||% current_config(), file)
@@ -728,6 +729,8 @@ mod_ai_workflow_server <- function(id, rv) {
       rv$ai_workflow <- list(
         state = "scientist_approval_complete",
         recommendations = ai(),
+        screening = list(normalization = rv$normalization$comparison$metrics,
+          missing = rv$missing$comparison$metrics),
         decisions = updated,
         final_config = final
       )
@@ -757,6 +760,7 @@ mod_ai_workflow_server <- function(id, rv) {
         shiny::showNotification(conditionMessage(value), type = "error", duration = NULL)
         return()
       }
+      value$differential$screening <- rv$ai_workflow$screening
       rv$ai_workflow$final_analysis <- value
       rv$ai_workflow$state <- "final_analysis_complete"
       rv$analysis_events <- c(rv$analysis_events %||% list(), list(ps_event(

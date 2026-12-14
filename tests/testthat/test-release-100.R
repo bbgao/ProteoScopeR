@@ -95,7 +95,7 @@ testthat::test_that("legacy MinProb is never silently reinterpreted in approved 
 testthat::test_that("About exposes author version and license", {
   html <- paste(as.character(ProteoScopeR:::app_about_ui()), collapse = "")
   testthat::expect_match(html, "Benbo Gao", fixed = TRUE)
-  testthat::expect_match(html, "v1.0.0", fixed = TRUE)
+  testthat::expect_match(html, paste0("v", ProteoScopeR:::ps_proteoscope_version()), fixed = TRUE)
   testthat::expect_match(html, "MIT License", fixed = TRUE)
 })
 

@@ -692,7 +692,7 @@ ps_filter_rows <- function(data, mapping, filter_contaminants = TRUE, filter_dec
     if (!is.null(mapping$decoy) && mapping$decoy %in% names(data)) {
       decoy <- decoy | ps_truthy(data[[mapping$decoy]])
     }
-    reasons$decoys <- sum(decoy, na.rm = TRUE)
+    reasons$decoys <- sum(keep & decoy, na.rm = TRUE)
     keep <- keep & !decoy
   }
   list(data = data[keep, , drop = FALSE], keep = keep, removed = reasons)
@@ -853,6 +853,9 @@ clean_proteomics_data <- function(data,
     source_sample_names <- intensity_columns
   }
 
+  duplicate_rows_collapsed <- nrow(mat) - nrow(collapsed$assay)
+  if (identical(mapping$layout, "long")) duplicate_rows_collapsed <- length(values) - length(split_rows)
+  duplicated_ids <- length(unique(collapsed$original_id[as.integer(collapsed$duplicate_count) > 1L]))
   mat <- collapsed$assay
   normalized_ids <- as.character(ids)
   normalized_ids[
@@ -965,11 +968,13 @@ clean_proteomics_data <- function(data,
       format_info$evidence %||% ""
     ),
     ps_message_row(
-      if (sum(collapsed$duplicate_count > 1L) > 0L) "warning" else "pass",
-      "duplicate_feature_ids", sum(collapsed$duplicate_count > 1L),
+      if (duplicated_ids > 0L) "warning" else "pass",
+      "duplicate_feature_ids", duplicated_ids,
       paste0("Duplicate feature IDs were handled using '", duplicate_method, "'."),
       "Review aggregation when protein groups or repeated site identifiers are present."
     ),
+    ps_message_row("info", "duplicate_feature_rows_collapsed", duplicate_rows_collapsed,
+      "Feature rows collapsed after contaminant and decoy removal."),
     ps_message_row(
       if (missing_feature_ids > 0L) "warning" else "pass",
       "missing_feature_ids", missing_feature_ids,
@@ -1008,7 +1013,7 @@ clean_proteomics_data <- function(data,
     ps_message_row(
       if (filtered$removed$decoys > 0L) "info" else "pass",
       "decoys_removed", filtered$removed$decoys,
-      "Decoy filtering completed."
+      "Decoys removed after contaminant removal. Rows flagged by both are counted as contaminants."
     ),
     ps_message_row(
       if (zero_count > 0L && isTRUE(zero_as_missing)) "info" else "pass",

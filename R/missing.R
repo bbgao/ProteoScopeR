@@ -495,7 +495,7 @@ compare_missing_methods <- function(matrix,
 
 ps_recommend_missing_method <- function(diagnostics,
                                         comparison = NULL,
-                                        preferred_method = "minprob") {
+                                        preferred_method = "none") {
   available <- if (is.null(comparison)) {
     c("none", "minprob")
   } else {
@@ -530,10 +530,10 @@ ps_recommend_missing_method <- function(diagnostics,
       "usually introduces the fewest assumptions."
     )
   } else if (is.finite(intensity) && intensity < -0.3) {
-    method <- choose_available(c("minprob", "qrilc", preferred_method))
+    method <- choose_available(c("proda_no_imputation", "none", "minprob", "qrilc", preferred_method))
     rationale <- paste(
       "Missingness increases as abundance decreases, which is consistent with",
-      "left-censored dropout; MinProb is the preferred conventional-model starting point."
+      "left-censored dropout. Use proDA on observed values and assess sensitivity to single low-intensity fills."
     )
   } else if (is.finite(group_specific) && group_specific > 0.1) {
     method <- choose_available(c("none", "proda_no_imputation", preferred_method))
@@ -550,8 +550,8 @@ ps_recommend_missing_method <- function(diagnostics,
   } else {
     method <- choose_available(c(preferred_method, "none"))
     rationale <- paste(
-      "The mechanism evidence is inconclusive, so MinProb remains the conservative",
-      "proteomics starting strategy and should be checked against no imputation."
+      "The mechanism evidence is inconclusive. Begin with observed values",
+      "and document sensitivity to the chosen missingness assumption."
     )
   }
 

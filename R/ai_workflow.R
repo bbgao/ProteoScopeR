@@ -52,7 +52,7 @@ ps_proteoscope_version <- function() {
     )
     if (!is.na(source_version) && nzchar(source_version)) return(source_version)
   }
-  "1.0.0"
+  "1.0.1"
 }
 
 ps_object_md5 <- function(x) {
@@ -790,6 +790,8 @@ export_ai_review_package <- function(data, config, design = list(), filtering = 
     missing_summary, file.path(directory, "missingness_summary.csv"),
     "Missingness diagnostics were not run."
   )
+  ps_write_bundle_csv(missing$diagnostics$metrics, file.path(directory, "missingness_metrics.csv"),
+    "Missingness diagnostics were not run.")
   writeLines(ps_ai_data_dictionary(), file.path(directory, "data_dictionary.md"))
   ps_write_json(
     ps_workflow_recommendation_schema(config, review_id),

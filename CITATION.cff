@@ -2,8 +2,8 @@ cff-version: 1.2.0
 message: "If you use ProteoScopeR, please cite the software, the tagged GitHub Release, and the statistical packages used in your analysis."
 title: "ProteoScopeR: Transparent and Reproducible Quantitative Proteomics Analysis"
 type: software
-version: 1.0.0
-date-released: 2026-09-12
+version: 1.0.1
+date-released: 2026-12-09
 license: MIT
 repository-code: https://github.com/bbgao/ProteoScopeR
 authors:

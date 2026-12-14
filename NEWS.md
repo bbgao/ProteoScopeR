@@ -1,3 +1,12 @@
+# ProteoScopeR 1.0.1
+
+* Combined analysis PDF in the Shiny export module and reproducible ZIP.
+* Optional zero replacement in downstream xOmicsShiny intensities.
+* Non-overlapping removal counts and explicit duplicate row totals.
+* Observed values as the initial missing-data choice, exported intensity diagnostics,
+  and model-input comparability guidance.
+* IonStar workflow benchmarking script in the source project.
+
 # ProteoScopeR 1.0.0
 
 - Uses the MIT License with consistent v1.0.0 package, citation, and

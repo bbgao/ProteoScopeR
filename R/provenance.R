@@ -645,7 +645,8 @@ ps_xomics_objects <- function(data,
                               normalization = list(),
                               missing = list(),
                               differential = list(),
-                              filtering = list()) {
+                              filtering = list(),
+                              zero_nonfinite = FALSE) {
   stopifnot(inherits(data, "ProteoScopeData"))
   analysis_matrix <- missing$selected_matrix %||%
     normalization$selected_matrix %||%
@@ -666,6 +667,7 @@ ps_xomics_objects <- function(data,
   }
 
   MetaData <- ps_xomics_metadata(data, design, sample_ids)
+  attr(MetaData, "zero_nonfinite") <- isTRUE(zero_nonfinite)
   ProteinGeneName <- ps_xomics_annotation(data, feature_ids)
 
   data_wide <- as.data.frame(
@@ -675,7 +677,7 @@ ps_xomics_objects <- function(data,
   )
   data_wide[] <- lapply(data_wide, function(values) {
     values <- ps_numeric(values)
-    values[!is.finite(values)] <- 0
+    if (isTRUE(zero_nonfinite)) values[!is.finite(values)] <- 0
     values
   })
   rownames(data_wide) <- feature_ids
@@ -748,14 +750,16 @@ export_xomics_rdata <- function(data,
                                 missing = list(),
                                 differential = list(),
                                 filtering = list(),
-                                output_file = tempfile(fileext = ".RData")) {
+                                output_file = tempfile(fileext = ".RData"),
+                                zero_nonfinite = FALSE) {
   objects <- ps_xomics_objects(
     data = data,
     design = design,
     normalization = normalization,
     missing = missing,
     differential = differential,
-    filtering = filtering
+    filtering = filtering,
+    zero_nonfinite = zero_nonfinite
   )
   output_file <- ps_output_path(output_file)
   output_dir <- dirname(output_file)
@@ -974,7 +978,7 @@ export_analysis_bundle <- function(data,
 
   parameters <- list(
     generated = format(Sys.time(), tz = "UTC", usetz = TRUE),
-    package_version = "1.0.0",
+    package_version = ps_proteoscope_version(),
     display_digits = ps_display_digits(display_digits),
     input_source = data$source,
     design = list(
@@ -1036,6 +1040,7 @@ export_analysis_bundle <- function(data,
     differential = differential,
     display_digits = ps_display_digits(display_digits)
   )
+  ps_write_analysis_pdf(analysis_state, file.path(bundle_dir, "analysis_report.pdf"))
   saveRDS(
     analysis_state,
     file.path(bundle_dir, "ProteoScopeR_analysis_state.rds"),

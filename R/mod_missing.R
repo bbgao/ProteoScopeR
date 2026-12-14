@@ -29,7 +29,7 @@ mod_missing_ui <- function(id) {
         ns("selected_method"),
         "Strategy for downstream models",
         choices = method_choices,
-        selected = "minprob"
+        selected = "none"
       ),
       shiny::uiOutput(ns("group_control")),
       shiny::numericInput(
@@ -66,8 +66,8 @@ mod_missing_ui <- function(id) {
       ),
       shiny::uiOutput(ns("recommendation_summary")),
       shiny::helpText(
-        "Strategies are never run automatically. MinProb is preselected as the",
-        "common starting strategy. Missingness-aware engines continue to receive",
+        "Start with observed values. With MinProb, limma treats each single fill as observed. Compare with observed-value limma and dropout-aware proDA.",
+        "Missingness-aware engines receive",
         "the normalized matrix before imputation. Sensitivity methods run in",
         "parallel using the active differential-analysis future plan."
       )
@@ -376,7 +376,7 @@ mod_missing_server <- function(id, rv) {
     output$run_status <- shiny::renderUI({
       shiny::req(rv$data)
       state <- rv$missing %||% list()
-      requested <- input$selected_method %||% "minprob"
+      requested <- input$selected_method %||% "none"
       current <- state$selected_method %||% NULL
       current_signature <- selection_signature(requested)
       is_current <- !is.null(current) &&
@@ -661,8 +661,7 @@ mod_missing_server <- function(id, rv) {
         shiny::h4("Practical defaults"),
         shiny::tags$ul(
           shiny::tags$li(
-            "Low-abundance left-censoring: start with MinProb and compare with",
-            "no imputation or QRILC."
+            "For intensity-dependent dropout, compare proDA with observed-value limma and MinProb sensitivity results. Effect correlation measures agreement. Known spike-ins can establish recovery and false discoveries."
           ),
           shiny::tags$li(
             "MAR-like missingness with informative neighbours: KNN can be used",

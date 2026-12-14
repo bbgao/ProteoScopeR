@@ -3,6 +3,7 @@ mod_export_ui <- function(id) {
   shiny::sidebarLayout(
     shiny::sidebarPanel(
       width = 3,
+      shiny::downloadButton(ns("analysis_pdf"), "Download combined analysis PDF"),
       shiny::downloadButton(ns("reproducible_zip"), "Download Reproducible ZIP"),
       shiny::helpText(
         "ZIP includes cleaned data, metadata, validation and sensitivity reports,",
@@ -10,6 +11,8 @@ mod_export_ui <- function(id) {
       ),
       shiny::helpText("After Run approved analysis completes, downloads use the approved run. Otherwise they contain the current screening analysis."),
       shiny::br(),
+      shiny::checkboxInput(ns("zero_nonfinite"),
+        "Replace missing and infinite downstream intensities with zero in xOmicsShiny export", FALSE),
       shiny::downloadButton(ns("xomics_rdata"), "Download xOmicsShiny RData"),
       shiny::helpText(
         "xOmicsShiny RData contains MetaData, ProteinGeneName, data_long, data_wide,",
@@ -153,6 +156,13 @@ mod_export_server <- function(id, rv) {
     })
     output$session_info <- shiny::renderPrint(utils::sessionInfo())
 
+    output$analysis_pdf <- shiny::downloadHandler(
+      filename = function() paste0("ProteoScopeR_analysis_", Sys.Date(), ".pdf"),
+      content = function(file) {
+        shiny::req(rv$data)
+        ps_write_analysis_pdf(ps_export_states(rv), file)
+      }
+    )
     output$reproducible_zip <- shiny::downloadHandler(
       filename = function() {
         paste0("ProteoScopeR_analysis_bundle_", format(Sys.Date(), "%Y%m%d"), ".zip")
@@ -192,6 +202,7 @@ mod_export_server <- function(id, rv) {
           missing = state$missing %||% list(),
           differential = state$differential %||% list(),
           filtering = state$filtering %||% list(),
+          zero_nonfinite = isTRUE(input$zero_nonfinite),
           output_file = file
         )
       }

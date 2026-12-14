@@ -64,6 +64,7 @@ mod_differential_ui <- function(id) {
         ),
         shiny::tabPanel("Method comparison",
           shiny::p("Uses the display contrast and current FDR/log2FC thresholds. Select at least two successful engines to compare methods."),
+          shiny::textOutput(ns("comparison_input_note")),
           shiny::uiOutput(ns("comparison_engines_ui")),
           shiny::selectInput(ns("comparison_scope"), "Proteins shown",
             c("Testable by every selected engine" = "common_tested",
@@ -408,6 +409,14 @@ mod_differential_server <- function(id, rv) {
     output$comparison_agreement <- DT::renderDT({
       display_table(differential_comparison()$agreement, rownames = FALSE,
         options = list(scrollX = TRUE, dom = "t"))
+    })
+    output$comparison_input_note <- shiny::renderText({
+      matrices <- rv$differential$result$input_matrices
+      if (is.null(matrices)) return("")
+      selected <- input$comparison_engines
+      matrices <- matrices[matrices$engine %in% selected, , drop = FALSE]
+      if (length(unique(matrices$matrix_md5)) > 1L)
+        "Workflow comparison: the selected engines used different input matrices."
     })
     output$comparison_inputs <- DT::renderDT({
       inputs <- differential_comparison()$input_matrices
